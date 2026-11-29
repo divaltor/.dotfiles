@@ -190,6 +190,17 @@ resource "proxmox_virtual_environment_vm" "opera" {
     ssd          = true
   }
 
+  # Blank Btrfs /workspace disk; Ansible formats it once and mounts it.
+  disk {
+    interface    = "scsi1"
+    datastore_id = "fast-nvme"
+    file_format  = "raw"
+    size         = 200
+    iothread     = true
+    discard      = "on"
+    ssd          = true
+  }
+
   efi_disk {
     datastore_id = "fast-nvme"
     type         = "4m"

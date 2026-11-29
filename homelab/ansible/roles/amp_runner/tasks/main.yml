@@ -52,6 +52,48 @@
     - name: commit.gpgsign
       value: "true"
 
+- name: Install Btrfs tools
+  ansible.builtin.apt:
+    name: btrfs-progs
+    state: present
+
+# The filesystem module never reformats a disk that already holds a filesystem.
+- name: Format workspace disk as Btrfs
+  community.general.filesystem:
+    dev: "{{ amp_workspace_device }}"
+    fstype: btrfs
+    # The disk sits on ZFS, so a second metadata copy on the same zvol adds nothing.
+    opts: --label workspace --metadata single
+
+- name: Check workspace mount
+  ansible.builtin.command: findmnt --noheadings --output FSTYPE --mountpoint /workspace
+  register: amp_workspace_mount
+  changed_when: false
+  failed_when: false
+
+- name: Find files in unmounted workspace
+  ansible.builtin.find:
+    paths: /workspace
+    file_type: any
+    hidden: true
+  register: amp_workspace_files
+  when: amp_workspace_mount.rc != 0
+
+- name: Refuse to hide existing workspace files under the new mount
+  ansible.builtin.assert:
+    that: amp_workspace_mount.rc == 0 or amp_workspace_files.matched == 0
+    fail_msg: >-
+      /workspace holds files on the root disk. Move them to the Btrfs workspace
+      disk first (see README, Opera Amp runner).
+
+- name: Mount Btrfs workspace
+  ansible.posix.mount:
+    path: /workspace
+    src: LABEL=workspace
+    fstype: btrfs
+    opts: noatime
+    state: mounted
+
 - name: Create shared runner workspace
   ansible.builtin.file:
     path: /workspace
