@@ -1,7 +1,6 @@
 [tools]
 ansible-core = "latest"
 opentofu = "latest"
-pipx = "latest"
 
 [tasks.tofu]
 description = "Run OpenTofu in homelab/tofu through 1Password"
