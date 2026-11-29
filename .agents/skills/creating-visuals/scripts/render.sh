@@ -11,7 +11,7 @@ case "$1" in *\?*) file="${1%%\?*}" query="?${1#*\?}" ;; *) file="$1" query="" ;
 src="$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"
 
 # Inter and Geist Mono come from the Google Fonts repository and are cached after the first run.
-fonts_dir="${XDG_CACHE_HOME:-$HOME/.cache}/presenting-pr-changes/fonts"
+fonts_dir="${XDG_CACHE_HOME:-$HOME/.cache}/creating-visuals/fonts"
 gf="https://raw.githubusercontent.com/google/fonts/main/ofl"
 mkdir -p "$fonts_dir"
 fetch() { # <file> <url>
@@ -25,14 +25,26 @@ fetch GeistMono.ttf "$gf/geistmono/GeistMono%5Bwght%5D.ttf"
 # Templates reference fonts as file://{{FONTS}}/...; fill in the cache path on a throwaway copy.
 # Isolate Chrome's user-data-dir per invocation so concurrent renders never collide on profile locks.
 page="$(dirname "$src")/.render-$$.html"
-profile="$(mktemp -d "${TMPDIR:-/tmp}/pr-present-chrome.XXXXXX")"
+profile="$(mktemp -d "${TMPDIR:-/tmp}/creating-visuals-chrome.XXXXXX")"
 trap 'rm -rf "$page" "$profile"' EXIT
 sed "s|{{FONTS}}|$fonts_dir|g" "$src" > "$page"
 mkdir -p "$(dirname "$2")"
 out="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 width="${3:-1080}"
 scale="${4:-2}"
-chrome="${CHROME_PATH:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+chrome="${CHROME_PATH:-}"
+if [ -z "$chrome" ]; then
+  for cand in \
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+    "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+    "$HOME/Library/Caches/ms-playwright"/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell \
+    "$HOME/.cache/ms-playwright"/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell \
+    "$(command -v google-chrome 2>/dev/null || true)" \
+    "$(command -v chromium 2>/dev/null || true)"; do
+    if [ -n "$cand" ] && [ -x "$cand" ]; then chrome="$cand"; break; fi
+  done
+fi
+[ -n "$chrome" ] || { echo "no Chrome/Chromium headless binary found; set CHROME_PATH" >&2; exit 1; }
 
 dom="$("$chrome" --headless=new --disable-gpu --allow-file-access-from-files \
   --user-data-dir="$profile" \

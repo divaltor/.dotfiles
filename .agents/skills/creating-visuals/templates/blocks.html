@@ -1,0 +1,925 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('file://{{FONTS}}/Inter.ttf'); }
+  @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
+
+  :root {
+    color-scheme: light;
+    --bg: #F3F1EC;
+    --surface: #EDEBE6;
+    --surface-2: #EFEBE2;
+    --base-fill: #EFEBE2;
+    --line: #D9D7D2;
+    --line-strong: #BFBDB9;
+    --context: #A3A19D;
+    --muted: #6D6C67;
+    --ink: #1F1E1C;
+    --accent: #3A4FD1;
+    --stage-next: #3071A1;
+    --worse: #C23B3B;
+    --success: #5B7457;
+    --warning: #906102;
+    --coral: #B1432C;
+    --grid: #E4E1DA;
+    --tile-bg: #FFFFFF;
+    --tile-dark: #252420;
+    --veil: rgb(243 241 236 / 0.88);
+    --sans: 'Inter', sans-serif;
+    --mono: 'Geist Mono', monospace;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1F1E1C;
+    --surface: #252420;
+    --surface-2: #2C2B27;
+    --base-fill: #2B2A27;
+    --line: #3B3A38;
+    --line-strong: #535250;
+    --context: #6D6C69;
+    --muted: #A3A19F;
+    --ink: #F3F1EC;
+    --accent: #7E9AFF;
+    --stage-next: #6BA8D9;
+    --worse: #F17771;
+    --success: #90AA8D;
+    --warning: #E5B46C;
+    --coral: #EC7E65;
+    --grid: #292825;
+    --tile-bg: #FFFFFF;
+    --tile-dark: #3B3A38;
+    --veil: rgb(31 30 28 / 0.88);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-optical-sizing: auto;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    padding: 58px 72px 54px;
+  }
+  code, .mono {
+    font-family: var(--mono);
+    font-weight: 450;
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+  code { font-size: 0.94em; }
+
+  .diagram-sec + .diagram-sec { margin-top: 80px; padding-top: 64px; border-top: 1px solid var(--line); }
+  .kind { display: inline-flex; align-items: center; gap: 8px; font: 500 14.5px/1 var(--sans); color: var(--muted); margin-bottom: 14px; }
+  .kind svg { display: block; color: var(--accent); flex: none; }
+  h1 { font: 600 34px/1.15 var(--sans); letter-spacing: -0.022em; text-wrap: balance; }
+  .sub { font: 400 19px/1.45 var(--sans); letter-spacing: -0.011em; color: var(--muted); margin-top: 8px; max-width: 72ch; text-wrap: pretty; }
+
+  .stage-wrap { margin-top: 34px; }
+  .canvas {
+    position: relative;
+    width: 936px;
+    background: var(--bg);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .canvas.framed { border: 1px solid var(--line-strong); }
+  .canvas svg.bg-grid,
+  .canvas svg.edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .canvas svg.bg-grid { z-index: 0; }
+  .canvas .layer-groups { position: absolute; inset: 0; z-index: 1; }
+  .canvas svg.edges { z-index: 3; overflow: visible; }
+  .canvas .layer-nodes { position: absolute; inset: 0; z-index: 2; }
+
+  /* Groups */
+  .grp {
+    position: absolute;
+    border-radius: 10px;
+    border: 1.5px solid var(--line-strong);
+    background: transparent;
+  }
+  .grp.dashed { border-style: dashed; }
+  .grp.tinted { background: color-mix(in srgb, var(--surface-2) 86%, transparent); }
+  .grp.tone-accent { border-color: color-mix(in srgb, var(--accent) 78%, transparent); }
+  .grp.tone-accent.tinted { background: color-mix(in srgb, var(--accent) 5.5%, var(--bg)); }
+  .grp.tone-stage-next { border-color: color-mix(in srgb, var(--stage-next) 75%, transparent); }
+  .grp.tone-stage-next.tinted { background: color-mix(in srgb, var(--stage-next) 5.5%, var(--bg)); }
+  .grp.tone-coral { border-color: color-mix(in srgb, var(--coral) 75%, transparent); }
+  .grp.tone-coral.tinted { background: color-mix(in srgb, var(--coral) 5.5%, var(--bg)); }
+  .grp.tone-sage { border-color: color-mix(in srgb, var(--success) 75%, transparent); }
+  .grp.tone-sage.tinted { background: color-mix(in srgb, var(--success) 5.5%, var(--bg)); }
+  .grp.tone-amber { border-color: color-mix(in srgb, var(--warning) 75%, transparent); }
+  .grp.tone-amber.tinted { background: color-mix(in srgb, var(--warning) 6%, var(--bg)); }
+  .grp.tone-worse { border-color: color-mix(in srgb, var(--worse) 75%, transparent); }
+  .grp.tone-worse.tinted { background: color-mix(in srgb, var(--worse) 5.5%, var(--bg)); }
+
+  .g-label {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 13px/1 var(--sans);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .g-label svg { display: block; flex: none; }
+  .g-label img { width: 16px; height: 16px; display: block; flex: none; }
+  .g-sub { font: 450 11.5px/1 var(--mono); color: var(--muted); margin-left: 2px; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
+
+  /* Tile node (stack-diagram style) */
+  .blk-tile {
+    position: absolute;
+    width: 136px;
+    text-align: center;
+  }
+  .blk-tile .tile {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto;
+    border-radius: 12px;
+    background: var(--tile-bg);
+    border: 1px solid var(--line-strong);
+    display: grid;
+    place-items: center;
+    color: #1F1E1C;
+  }
+  .blk-tile .tile.dark {
+    background: var(--tile-dark);
+    border-color: var(--line-strong);
+    color: #F3F1EC;
+  }
+  .blk-tile .tile.tinted {
+    background: color-mix(in srgb, var(--blk-c, var(--accent)) 10%, var(--bg));
+    border: 1.5px solid color-mix(in srgb, var(--blk-c, var(--accent)) 65%, transparent);
+    color: var(--blk-c, var(--accent));
+  }
+  .blk-tile .tile.surface {
+    background: var(--surface);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  .blk-tile .tile.bare { background: transparent; border: none; color: var(--ink); }
+  .blk-tile .tile svg { width: 28px; height: 28px; display: block; }
+  .blk-tile .tile img { width: 34px; height: 34px; object-fit: contain; display: block; }
+  .blk-tile .t-name {
+    font: 600 13.5px/1.25 var(--sans);
+    color: var(--ink);
+    margin-top: 9px;
+  }
+  .blk-tile .t-role {
+    font: 450 11px/1.3 var(--mono);
+    color: var(--muted);
+    margin-top: 2px;
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+  .blk-tile .t-name span,
+  .blk-tile .t-role span {
+    background: var(--veil);
+    padding: 0 4px;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Module card (codebase / system architecture) */
+  .blk-module {
+    position: absolute;
+    background: var(--bg);
+    border: 1.25px solid var(--line-strong);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .blk-module.hi {
+    border-width: 1.5px;
+    border-color: var(--blk-c, var(--accent));
+    background: color-mix(in srgb, var(--blk-c, var(--accent)) 5%, var(--bg));
+  }
+  .blk-module.dashed { border-style: dashed; }
+  .blk-module .m-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 13px 9px;
+  }
+  .blk-module .m-head svg { width: 15px; height: 15px; flex: none; color: var(--blk-c, var(--muted)); }
+  .blk-module .m-title { font: 600 14px/1.2 var(--sans); color: var(--ink); }
+  .blk-module.hi .m-title { color: var(--blk-c, var(--accent)); }
+  .blk-module .m-role {
+    padding: 0 13px 10px;
+    font: 450 11.5px/1.3 var(--mono);
+    color: var(--muted);
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+  .blk-module .m-items {
+    border-top: 1px solid var(--line);
+    padding: 8px 13px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font: 450 11.5px/1.35 var(--mono);
+    color: var(--muted);
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+  .blk-module .m-items span { color: var(--ink); opacity: 0.88; }
+
+  /* Compact architectural node (pipelines / state machines) */
+  .blk-node {
+    position: absolute;
+    background: var(--bg);
+    border: 1.25px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 11px 14px;
+    text-align: center;
+  }
+  .blk-node.hi {
+    border-width: 1.5px;
+    border-color: var(--blk-c, var(--accent));
+    background: color-mix(in srgb, var(--blk-c, var(--accent)) 7%, var(--bg));
+  }
+  .blk-node.dashed { border-style: dashed; }
+  .blk-node.double { outline: 1.25px solid var(--blk-c, var(--line-strong)); outline-offset: 3px; }
+  .blk-node .n-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .blk-node .n-row svg { width: 15px; height: 15px; flex: none; color: var(--blk-c, var(--muted)); }
+  .blk-node .n-name { font: 600 13.5px/1.25 var(--sans); color: var(--ink); }
+  .blk-node.hi .n-name { color: var(--blk-c, var(--accent)); }
+  .blk-node .n-role {
+    font: 450 11px/1.3 var(--mono);
+    color: var(--muted);
+    margin-top: 3px;
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+
+  /* Callout annotation */
+  .blk-callout {
+    position: absolute;
+    font: 450 12px/1.4 var(--mono);
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--veil);
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+  .blk-callout.dashed { border: 1px dashed var(--line-strong); }
+
+  /* Edges */
+  .edge-path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .edge-lbl {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+
+  /* Legend, facts, note */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-top: 18px;
+    font: 450 12.5px/1 var(--mono);
+    color: var(--muted);
+    font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend .sw { display: inline-block; width: 28px; height: 0; border-top: 1.75px solid var(--accent); }
+  .legend .sw.dashed { border-top-style: dashed; }
+
+  .facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 40px; margin-top: 30px; font: 400 16px/1.45 var(--sans); }
+  .facts h3 { font: 400 15px/1.4 var(--sans); color: var(--muted); }
+  .facts strong { display: block; font: 500 22px/1.3 var(--sans); letter-spacing: -0.011em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .facts p { margin-top: 4px; color: var(--muted); text-wrap: pretty; }
+  .note { font: 400 16px/1.5 var(--sans); color: var(--muted); margin-top: 22px; max-width: 74ch; text-wrap: pretty; }
+</style>
+</head>
+<body>
+<main id="diagrams"></main>
+
+<script>
+// Free block and architecture diagram template (stack-diagram geometry + Volkan Paper/Graphite tokens).
+// Open with ?diagram=<id|1-based index>&theme=<light|dark>&accent=<alias|css>.
+// Block kinds:
+//   tile:    60x60 icon tile + centered name + mono role. `tileStyle`: 'light'|'dark'|'tinted'|'surface'|'bare'
+//   module:  code/service card with optional `items` mono member list. `hi: true` accents border + title.
+//   node:    compact pipeline/state box (`style`: 'solid'|'dashed'|'double', `hi: true`)
+//   callout: floating mono annotation (`dashed: true` optional)
+// Groups:
+//   auto-sized from `contains: ['nodeOrChildGroupId', ...]` (resolved bottom-up) OR explicit `{ x, y, w, h }`.
+//   `tone`: 'neutral'|'accent'|'stage-next'|'coral'|'sage'|'amber'|'worse'; `style`: 'solid'|'dashed'|'tinted'|'dashed tinted'
+// Edges:
+//   `from`, `to` (node IDs), optional `fromSide`/`toSide` ('left'|'right'|'top'|'bottom'), `fromOffset`/`toOffset`,
+//   `route`: 'auto'|'straight'|'hv'|'vh'|'hvh'|'vhv', `via` (corridor x or y), `tone`, `style`: 'solid'|'dashed',
+//   `arrow`: 'end'|'open'|'both'|'none', `label`, `labelAt: [x, y]` or `labelDx`/`labelDy`.
+const params = new URLSearchParams(location.search)
+
+const ACCENTS_LIGHT = {
+  indigo: { accent: '#3A4FD1', 'stage-next': '#3071A1', worse: '#C23B3B' },
+  sky: { accent: '#3071A1' },
+  coral: { accent: '#B1432C' },
+  sage: { accent: '#5B7457' },
+  amber: { accent: '#906102' },
+  crimson: { accent: '#C23B3B' },
+  ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
+}
+const ACCENTS_DARK = {
+  indigo: { accent: '#7E9AFF', 'stage-next': '#6BA8D9', worse: '#F17771' },
+  sky: { accent: '#6BA8D9' },
+  coral: { accent: '#EC7E65' },
+  sage: { accent: '#90AA8D' },
+  amber: { accent: '#E5B46C' },
+  crimson: { accent: '#F17771' },
+  ft: { accent: '#EC7E65', 'stage-next': '#6BA8D9', worse: '#F17771' },
+}
+
+const DATA = [
+  {
+    id: 'cloud',
+    theme: 'dark',
+    grid: 'lines',
+    framed: true,
+    height: 556,
+    title: 'External traffic splits at the load balancer before entering the private VPC',
+    sub: 'Production request path across global edge services and regional compute in eu-west1',
+    nodes: [
+      { id: 'user', kind: 'tile', cx: 78, y: 162, icon: 'user', tileStyle: 'light', name: 'User', role: 'browser' },
+      { id: 'lb', kind: 'tile', cx: 336, y: 162, icon: 'gcp-lb', tileStyle: 'light', name: 'Cloud Load Balancing', role: 'global external', w: 164 },
+      { id: 'gcs', kind: 'tile', cx: 336, y: 344, icon: 'gcp-storage', tileStyle: 'light', name: 'Cloud Storage', role: 'static assets' },
+      { id: 'gke', kind: 'tile', cx: 584, y: 162, icon: 'gcp-gke', tileStyle: 'light', name: 'GKE', role: 'api' },
+      { id: 'sql', kind: 'tile', cx: 788, y: 162, icon: 'gcp-sql', tileStyle: 'light', name: 'Cloud SQL', role: 'postgres' },
+      { id: 'redis', kind: 'tile', cx: 788, y: 344, icon: 'gcp-redis', tileStyle: 'light', name: 'Memorystore', role: 'redis' },
+    ],
+    groups: [
+      { id: 'region', label: 'Region eu-west1', tone: 'neutral', style: 'tinted', contains: ['gke', 'sql', 'redis'], padX: 26, padTop: 50, padBottom: 22 },
+      { id: 'vpc', label: 'VPC', tone: 'neutral', style: 'dashed', contains: ['region'], padX: 22, padTop: 40, padBottom: 20 },
+      { id: 'gcp', label: 'Google Cloud', icon: 'gcp-cloud', tone: 'accent', style: 'solid', contains: ['lb', 'gcs', 'vpc'], padX: 26, padTop: 44, padBottom: 20 },
+    ],
+    edges: [
+      { from: 'user', to: 'lb', tone: 'accent', label: 'HTTPS', labelAt: [164, 180] },
+      { from: 'lb', to: 'gcs', tone: 'accent', fromSide: 'bottom', toSide: 'top', label: '/*', labelDx: 14 },
+      { from: 'lb', to: 'gke', tone: 'accent', label: '/api/*', labelAt: [426, 180] },
+      { from: 'gke', to: 'sql', tone: 'accent', label: 'SQL' },
+      { from: 'gke', to: 'redis', tone: 'neutral', fromSide: 'bottom', toSide: 'left', route: 'vh', label: 'cache', labelDy: -10 },
+    ],
+    legend: [
+      { label: 'primary request path', tone: 'accent' },
+      { label: 'internal lookup', tone: 'neutral' },
+    ],
+  },
+  {
+    id: 'code',
+    theme: 'light',
+    grid: 'dots',
+    framed: true,
+    height: 556,
+    kind: { icon: 'code', label: 'Architecture' },
+    title: 'Domain rules stay pure by pushing parsing and storage to the edges',
+    sub: 'Module dependency boundaries inside the task runner service',
+    nodes: [
+      {
+        id: 'cli', kind: 'module', x: 26, y: 92, w: 184,
+        icon: 'terminal', name: 'CLI & HTTP', role: 'src/entry/',
+        items: ['parseArgs()', 'authMiddleware()', 'formatError()'],
+      },
+      {
+        id: 'schema', kind: 'module', x: 26, y: 296, w: 184,
+        icon: 'shield', name: 'Boundary parser', role: 'src/schema/',
+        items: ['JobSpec.parse()', 'TenantId.brand()'],
+      },
+      {
+        id: 'planner', kind: 'module', x: 320, y: 92, w: 196, hi: true, tone: 'accent',
+        icon: 'cpu', name: 'Execution planner', role: 'src/domain/plan.ts',
+        items: ['resolveDeps()', 'assignShard()', 'budgetCheck()'],
+      },
+      {
+        id: 'state', kind: 'module', x: 320, y: 296, w: 196, hi: true, tone: 'accent',
+        icon: 'layers', name: 'State machine', role: 'src/domain/state.ts',
+        items: ['transition()', 'computeBackoff()', 'canRetry()'],
+      },
+      {
+        id: 'store', kind: 'module', x: 690, y: 92, w: 196,
+        icon: 'database', name: 'Postgres repo', role: 'src/adapters/pg.ts',
+        items: ['claimLease()', 'commitStep()'],
+      },
+      {
+        id: 'queue', kind: 'module', x: 690, y: 248, w: 196,
+        icon: 'queue', name: 'Worker queue', role: 'src/adapters/sqs.ts',
+        items: ['enqueue()', 'deadLetter()'],
+      },
+      {
+        id: 'telemetry', kind: 'module', x: 690, y: 398, w: 196, dashed: true,
+        icon: 'chart', name: 'OTel exporter', role: 'src/adapters/otel.ts',
+        items: ['emitSpan()', 'flushMetrics()'],
+      },
+    ],
+    groups: [
+      { id: 'core', label: 'Pure domain', sub: 'zero I/O', icon: 'sparkle', tone: 'accent', style: 'tinted', contains: ['planner', 'state'], padX: 22, padTop: 46, padBottom: 20 },
+      { id: 'adapters', label: 'Infrastructure adapters', tone: 'neutral', style: 'dashed', contains: ['store', 'queue', 'telemetry'], padX: 22, padTop: 46, padBottom: 20 },
+    ],
+    edges: [
+      { from: 'cli', to: 'schema', fromSide: 'bottom', toSide: 'top', tone: 'neutral', label: 'raw input', labelDx: 10 },
+      { from: 'schema', to: 'planner', fromSide: 'right', toSide: 'left', route: 'hvh', via: 266, tone: 'accent', label: 'JobSpec', labelAt: [254, 146] },
+      { from: 'planner', to: 'state', fromSide: 'bottom', toSide: 'top', tone: 'accent', label: 'next step', labelDx: 10 },
+      { from: 'planner', to: 'store', fromSide: 'right', toSide: 'left', tone: 'accent', label: 'lease' },
+      { from: 'state', to: 'queue', fromSide: 'right', toSide: 'left', route: 'hvh', via: 576, tone: 'accent', label: 'dispatch', labelAt: [624, 290] },
+      { from: 'state', to: 'telemetry', fromSide: 'right', toSide: 'left', fromOffset: 24, route: 'hvh', via: 576, tone: 'neutral', style: 'dashed', label: 'events', labelAt: [624, 434] },
+    ],
+    legend: [
+      { label: 'typed command flow', tone: 'accent' },
+      { label: 'boundary validation', tone: 'neutral' },
+      { label: 'async telemetry hook', tone: 'neutral', dashed: true },
+    ],
+    note: 'Domain modules import no SDK or SQL driver, so every scheduling invariant runs in sub-millisecond unit tests.',
+  },
+  {
+    id: 'pipeline',
+    theme: 'light',
+    grid: 'lines',
+    framed: true,
+    height: 462,
+    kind: { icon: 'io', label: 'Delivery flow' },
+    title: '5xx and timed-out webhooks retry three times before reaching the dead-letter queue',
+    sub: 'Event dispatch lifecycle combining icon stations, decision states, and explicit outcome branches',
+    nodes: [
+      { id: 'emit', kind: 'tile', cx: 74, y: 156, icon: 'webhook', tileStyle: 'tinted', tone: 'accent', name: 'Event emitter', role: 'order.paid' },
+      { id: 'sign', kind: 'node', x: 224, y: 158, w: 152, icon: 'key', name: 'HMAC signer', role: 'sha256 header', hi: true, tone: 'accent' },
+      { id: 'deliver', kind: 'node', x: 432, y: 158, w: 156, icon: 'globe', name: 'HTTP POST', role: 'timeout 5 s', hi: true, tone: 'accent' },
+      { id: 'ok', kind: 'node', x: 726, y: 62, w: 186, icon: 'shield', name: 'Delivered', role: '2xx · mark acked', hi: true, tone: 'success', style: 'double' },
+      { id: 'retry', kind: 'node', x: 726, y: 204, w: 186, icon: 'clock', name: 'Backoff queue', role: '10 s -> 60 s -> 5 m', hi: true, tone: 'warning', style: 'dashed' },
+      { id: 'dlq', kind: 'node', x: 726, y: 348, w: 186, icon: 'bell', name: 'Dead-letter queue', role: 'attempt > 3 · alert', hi: true, tone: 'worse', style: 'double' },
+      { id: 'note1', kind: 'callout', x: 202, y: 368, dashed: true, text: 'idempotency-key stays fixed across retries' },
+    ],
+    groups: [
+      { id: 'worker', label: 'Delivery worker', sub: 'stateless pod', tone: 'neutral', style: 'tinted', contains: ['sign', 'deliver'], padX: 22, padTop: 46, padBottom: 24 },
+    ],
+    edges: [
+      { from: 'emit', to: 'sign', tone: 'accent', label: 'enqueue' },
+      { from: 'sign', to: 'deliver', tone: 'accent', label: 'signed' },
+      { from: 'deliver', to: 'ok', fromSide: 'right', toSide: 'left', fromOffset: -12, route: 'hvh', via: 618, tone: 'success', label: '2xx', labelAt: [672, 82] },
+      { from: 'deliver', to: 'retry', fromSide: 'right', toSide: 'left', fromOffset: 10, route: 'hvh', via: 618, tone: 'warning', style: 'dashed', label: '5xx / timeout', labelAt: [672, 222] },
+      { from: 'retry', to: 'deliver', fromSide: 'bottom', toSide: 'bottom', fromOffset: -36, route: 'vhv', via: 310, tone: 'warning', style: 'dashed', label: 'retry <= 3', labelAt: [646, 300] },
+      { from: 'retry', to: 'dlq', fromSide: 'bottom', toSide: 'top', fromOffset: 30, toOffset: 30, tone: 'worse', label: 'exhausted', labelDx: 10 },
+    ],
+    legend: [
+      { label: 'primary dispatch', tone: 'accent' },
+      { label: 'acked (2xx)', tone: 'success' },
+      { label: 'backoff retry', tone: 'warning', dashed: true },
+      { label: 'dead-letter', tone: 'worse' },
+    ],
+    facts: [
+      { label: 'Delivery SLO', value: '99.4% on 1st try', color: 'var(--success)', text: 'Measured across 1.2M webhook deliveries in October.' },
+      { label: 'Max backoff delay', value: '6 min 10 s', color: 'var(--warning)', text: 'Three stepped retries (10 s, 60 s, 5 m) before alerting the endpoint owner.' },
+    ],
+  },
+]
+
+const TONE_COLOR = {
+  neutral: 'var(--muted)',
+  ink: 'var(--ink)',
+  accent: 'var(--accent)',
+  'stage-next': 'var(--stage-next)',
+  success: 'var(--success)',
+  sage: 'var(--success)',
+  warning: 'var(--warning)',
+  amber: 'var(--warning)',
+  coral: 'var(--coral)',
+  worse: 'var(--worse)',
+  crimson: 'var(--worse)',
+}
+
+const ICONS = {
+  user: '<circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.75"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  globe: '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.65"/><path d="M3.8 12h16.4M12 3.5c2.4 2.4 3.6 5.4 3.6 8.5S14.4 18.1 12 20.5c-2.4-2.4-3.6-5.4-3.6-8.5S9.6 5.9 12 3.5Z" stroke="currentColor" stroke-width="1.5"/>',
+  server: '<rect x="3.5" y="4" width="17" height="6.5" rx="1.75" stroke="currentColor" stroke-width="1.65"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.75" stroke="currentColor" stroke-width="1.65"/><circle cx="7" cy="7.25" r="1" fill="currentColor"/><circle cx="7" cy="16.75" r="1" fill="currentColor"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.65"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.75" stroke="currentColor" stroke-width="1.4"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  database: '<ellipse cx="12" cy="6" rx="7.5" ry="3" stroke="currentColor" stroke-width="1.65"/><path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3" stroke="currentColor" stroke-width="1.65"/>',
+  cache: '<path d="M13 2.5L4.5 13h6.5L10 21.5 19.5 11H13l0-8.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>',
+  layers: '<path d="M12 3.5L3.5 8l8.5 4.5L20.5 8 12 3.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M3.5 12.2L12 16.7l8.5-4.5M3.5 16.2L12 20.7l8.5-4.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  cloud: '<path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.2 8.7 4.2 4.2 0 0 0 7.5 18.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>',
+  shield: '<path d="M12 3.2L4.8 6.2v5.4c0 4.6 3 7.8 7.2 9.2 4.2-1.4 7.2-4.6 7.2-9.2V6.2L12 3.2Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M9 12.1l2.1 2.1 4-4.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.65"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" stroke="currentColor" stroke-width="1.65"/>',
+  key: '<circle cx="8.2" cy="14.5" r="3.7" stroke="currentColor" stroke-width="1.65"/><path d="M11 11.8l7.5-7.5M15.5 7.3l2.2 2.2M18 4.8l2 2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
+  queue: '<rect x="3.5" y="5" width="17" height="3.6" rx="1" stroke="currentColor" stroke-width="1.55"/><rect x="3.5" y="10.2" width="17" height="3.6" rx="1" stroke="currentColor" stroke-width="1.55"/><rect x="3.5" y="15.4" width="17" height="3.6" rx="1" stroke="currentColor" stroke-width="1.55"/>',
+  clock: '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.65"/><path d="M12 7.2v5l3.3 2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  terminal: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.25" stroke="currentColor" stroke-width="1.65"/><path d="M7.5 10l3 2.5-3 2.5M12.5 15h4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5.5l-3 13" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  git: '<circle cx="6.5" cy="6" r="2.2" stroke="currentColor" stroke-width="1.65"/><circle cx="17.5" cy="6" r="2.2" stroke="currentColor" stroke-width="1.65"/><circle cx="6.5" cy="18" r="2.2" stroke="currentColor" stroke-width="1.65"/><path d="M6.5 8.2v7.6M17.5 8.2c0 4.2-4 5-11 5" stroke="currentColor" stroke-width="1.65"/>',
+  box: '<path d="M12 3.2L4.2 7.5v9L12 20.8l7.8-4.3v-9L12 3.2Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M4.2 7.5L12 12l7.8-4.5M12 12v8.8" stroke="currentColor" stroke-width="1.5"/>',
+  zap: '<path d="M13 2.5L4.5 13h6.5L10 21.5 19.5 11H13l0-8.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.65"/><path d="M15.6 15.6l4.4 4.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
+  webhook: '<circle cx="12" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.65"/><circle cx="6.2" cy="17.2" r="2.5" stroke="currentColor" stroke-width="1.65"/><circle cx="17.8" cy="17.2" r="2.5" stroke="currentColor" stroke-width="1.65"/><path d="M10.7 7.8L7.4 14.8M13.3 7.8l3.3 7M8.8 17.2h6.4" stroke="currentColor" stroke-width="1.5"/>',
+  file: '<path d="M6 3.5h8.2L18.5 7.8v12.7H6V3.5Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M14 3.5v4.5h4.5" stroke="currentColor" stroke-width="1.5"/>',
+  sparkle: '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6-5.6-1.9 5.6-1.9L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  bell: '<path d="M6.2 15.5V10.5a5.8 5.8 0 0 1 11.6 0v5l1.7 2H4.5l1.7-2Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M9.8 19.5a2.2 2.2 0 0 0 4.4 0" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
+  chart: '<path d="M4 19.5h16M7 16v-4.5M12 16V8M17 16v-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  io: '<path d="M4.5 8.5h15m0 0l-3.5-3.5M19.5 8.5L16 12M19.5 15.5h-15m0 0L8 12M4.5 15.5L8 19" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  // Clean multi-color cloud-style marks (for offline example fidelity; swap for real img data URIs as needed)
+  'gcp-cloud': '<path d="M14.7 8.4a4.6 4.6 0 0 0-8.4 1.6A3.4 3.4 0 0 0 7 16.7h3.5" stroke="#4285F4" stroke-width="2.2" stroke-linecap="round"/><path d="M14.7 8.4a4.6 4.6 0 0 1 1.6 1.5" stroke="#EA4335" stroke-width="2.2" stroke-linecap="round"/><path d="M16.3 9.9a3.4 3.4 0 0 1 .4 6.8h-2.5" stroke="#FBBC05" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 16.7h3.7" stroke="#34A853" stroke-width="2.2" stroke-linecap="round"/>',
+  'gcp-lb': '<circle cx="12" cy="12" r="2.2" stroke="#4285F4" stroke-width="1.8"/><circle cx="6.2" cy="6.2" r="1.8" stroke="#4285F4" stroke-width="1.6"/><circle cx="17.8" cy="6.2" r="1.8" stroke="#4285F4" stroke-width="1.6"/><circle cx="6.2" cy="17.8" r="1.8" stroke="#6B6F76" stroke-width="1.6"/><circle cx="17.8" cy="17.8" r="1.8" stroke="#4285F4" stroke-width="1.6"/><path d="M7.6 7.6l2.8 2.8M16.4 7.6l-2.8 2.8M7.6 16.4l2.8-2.8M16.4 16.4l-2.8-2.8" stroke="#6B6F76" stroke-width="1.5"/>',
+  'gcp-storage': '<rect x="4" y="4.5" width="16" height="6.2" rx="1.2" stroke="#EA4335" stroke-width="1.75"/><rect x="4" y="13.3" width="16" height="6.2" rx="1.2" stroke="#34A853" stroke-width="1.75"/><line x1="12" y1="4.5" x2="12" y2="10.7" stroke="#FBBC05" stroke-width="1.75"/><line x1="12" y1="13.3" x2="12" y2="19.5" stroke="#4285F4" stroke-width="1.75"/><circle cx="7.5" cy="7.6" r="1" fill="#EA4335"/><circle cx="7.5" cy="16.4" r="1" fill="#34A853"/>',
+  'gcp-gke': '<path d="M12 3.2L4.5 7.5v9L12 20.8l7.5-4.3v-9L12 3.2Z" stroke="#4285F4" stroke-width="1.75" stroke-linejoin="round"/><path d="M12 3.2v5.4M19.5 7.5l-4.7 2.7M4.5 7.5l4.7 2.7" stroke="#EA4335" stroke-width="1.6"/><path d="M12 20.8v-5.4M19.5 16.5l-4.7-2.7M4.5 16.5l4.7-2.7" stroke="#34A853" stroke-width="1.6"/><polygon points="12,8.6 15,10.3 15,13.7 12,15.4 9,13.7 9,10.3" stroke="#FBBC05" stroke-width="1.7" fill="none"/>',
+  'gcp-sql': '<path d="M12 4L4.8 7.5 12 11l7.2-3.5L12 4Z" stroke="#EA4335" stroke-width="1.75" stroke-linejoin="round"/><path d="M4.8 11.8L12 15.3l7.2-3.5" stroke="#FBBC05" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.8 16L12 19.5l7.2-3.5" stroke="#34A853" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  'gcp-redis': '<ellipse cx="12" cy="6.2" rx="7" ry="2.8" stroke="#4285F4" stroke-width="1.75"/><path d="M5 6.2v11.6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6.2" stroke="#6B6F76" stroke-width="1.75"/><path d="M5 12c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8" stroke="#4285F4" stroke-width="1.75"/>',
+}
+
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
+const svgEl = (tag, attrs = {}) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag)
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
+  return e
+}
+const iconSvg = (key, size = 16) => {
+  if (!key) return ''
+  if (key.trim().startsWith('<svg')) return key
+  const paths = ICONS[key]
+  if (!paths) return ''
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${paths}</svg>`
+}
+const toneVar = tone => TONE_COLOR[tone] ?? tone ?? 'var(--muted)'
+
+function applyThemeAndColors(d) {
+  const theme = (params.get('theme') ?? d.theme ?? 'light').toLowerCase()
+  if (theme === 'dark') document.documentElement.dataset.theme = 'dark'
+  const isDark = theme === 'dark'
+  const palette = isDark ? ACCENTS_DARK : ACCENTS_LIGHT
+  const keys = ['accent', 'stage-next', 'worse']
+  const raw = {
+    ...(d.accent ? { accent: d.accent } : {}),
+    ...(d.colors ?? {}),
+    ...Object.fromEntries(keys.map(k => [k, params.get(k)]).filter(([, v]) => v)),
+  }
+  const preset = typeof raw.accent === 'string' ? palette[raw.accent.toLowerCase()] : null
+  const merged = { ...(preset ?? {}), ...raw, ...(preset ? { accent: preset.accent } : {}) }
+  for (const k of keys) {
+    if (merged[k]) document.documentElement.style.setProperty('--' + k, merged[k])
+  }
+}
+
+let patternSeq = 0
+function buildGridSvg(mode, W, H) {
+  const svg = svgEl('svg', { class: 'bg-grid', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' })
+  if (!mode) return svg
+  const id = 'grid-' + (++patternSeq)
+  if (mode === 'dots') {
+    svg.innerHTML = `<defs><pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.05" fill="var(--line-strong)" opacity="0.55"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`
+  } else {
+    svg.innerHTML = `<defs><pattern id="${id}" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`
+  }
+  return svg
+}
+
+function roundedOrthPath(pts, r = 10) {
+  // Collapse redundant collinear points first
+  const clean = [pts[0]]
+  for (let i = 1; i < pts.length; i++) {
+    const prev = clean.at(-1), cur = pts[i]
+    if (Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) < 0.5) continue
+    if (clean.length >= 2) {
+      const p0 = clean.at(-2)
+      const sameX = Math.abs(p0[0] - prev[0]) < 0.5 && Math.abs(prev[0] - cur[0]) < 0.5
+      const sameY = Math.abs(p0[1] - prev[1]) < 0.5 && Math.abs(prev[1] - cur[1]) < 0.5
+      if (sameX || sameY) { clean[clean.length - 1] = cur; continue }
+    }
+    clean.push(cur)
+  }
+  if (clean.length <= 2) return `M${clean[0][0].toFixed(1)} ${clean[0][1].toFixed(1)} L${clean.at(-1)[0].toFixed(1)} ${clean.at(-1)[1].toFixed(1)}`
+  let d = `M${clean[0][0].toFixed(1)} ${clean[0][1].toFixed(1)}`
+  for (let i = 1; i < clean.length - 1; i++) {
+    const p0 = clean[i - 1], p1 = clean[i], p2 = clean[i + 1]
+    const v1x = p1[0] - p0[0], v1y = p1[1] - p0[1], len1 = Math.hypot(v1x, v1y)
+    const v2x = p2[0] - p1[0], v2y = p2[1] - p1[1], len2 = Math.hypot(v2x, v2y)
+    const rad = Math.min(r, len1 / 2, len2 / 2)
+    const aX = p1[0] - (v1x / len1) * rad, aY = p1[1] - (v1y / len1) * rad
+    const bX = p1[0] + (v2x / len2) * rad, bY = p1[1] + (v2y / len2) * rad
+    d += ` L${aX.toFixed(1)} ${aY.toFixed(1)} Q${p1[0].toFixed(1)} ${p1[1].toFixed(1)} ${bX.toFixed(1)} ${bY.toFixed(1)}`
+  }
+  d += ` L${clean.at(-1)[0].toFixed(1)} ${clean.at(-1)[1].toFixed(1)}`
+  return d
+}
+
+function longestSegmentMid(pts) {
+  let best = { len: -1, x: pts[0][0], y: pts[0][1], horiz: true }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]
+    const len = Math.hypot(x2 - x1, y2 - y1)
+    if (len > best.len) best = { len, x: (x1 + x2) / 2, y: (y1 + y2) / 2, horiz: Math.abs(y2 - y1) < 1 }
+  }
+  return best
+}
+
+function renderDiagram(d) {
+  const sec = el('section', 'diagram-sec')
+  if (d.kind) {
+    const cfg = typeof d.kind === 'string' ? { icon: d.kind, label: d.kind } : d.kind
+    const k = el('div', 'kind', `${iconSvg(cfg.icon, 16)}<span>${cfg.label ?? cfg.icon}</span>`)
+    if (cfg.color && k.querySelector('svg')) k.querySelector('svg').style.color = cfg.color
+    sec.append(k)
+  }
+  sec.append(el('h1', '', d.title), el('p', 'sub', d.sub))
+
+  const W = d.width ?? 936
+  const H = d.height ?? 480
+  const wrap = el('div', 'stage-wrap')
+  const canvas = el('div', 'canvas' + (d.framed !== false ? ' framed' : ''))
+  canvas.style.width = W + 'px'
+  canvas.style.height = H + 'px'
+
+  const gridSvg = buildGridSvg(d.grid ?? 'lines', W, H)
+  canvas.append(gridSvg)
+  const groupLayer = el('div', 'layer-groups')
+  const nodeLayer = el('div', 'layer-nodes')
+  const edgeSvg = svgEl('svg', { class: 'edges', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': d.title })
+  canvas.append(groupLayer, nodeLayer, edgeSvg)
+  wrap.append(canvas)
+  sec.append(wrap)
+
+  // Place nodes first so DOM measures real heights and tile offsets
+  const nodeEls = new Map()
+  for (const n of d.nodes) {
+    let nodeEl
+    if (n.kind === 'tile') {
+      const w = n.w ?? 136
+      const left = n.cx != null ? n.cx - w / 2 : n.x
+      nodeEl = el('div', 'blk-tile')
+      nodeEl.style.left = left + 'px'
+      nodeEl.style.top = n.y + 'px'
+      nodeEl.style.width = w + 'px'
+      if (n.tone) nodeEl.style.setProperty('--blk-c', toneVar(n.tone))
+      const inner = n.img ? `<img src="${n.img}" alt="">` : iconSvg(n.icon, 28)
+      nodeEl.innerHTML = `<div class="tile ${n.tileStyle ?? 'light'}">${inner}</div><div class="t-name"><span>${n.name}</span></div>${n.role ? `<div class="t-role"><span>${n.role}</span></div>` : ''}`
+    } else if (n.kind === 'module') {
+      const w = n.w ?? 204
+      const left = n.cx != null ? n.cx - w / 2 : n.x
+      const cls = ['blk-module', n.hi ? 'hi' : '', n.dashed ? 'dashed' : ''].filter(Boolean).join(' ')
+      nodeEl = el('div', cls)
+      nodeEl.style.left = left + 'px'
+      nodeEl.style.top = n.y + 'px'
+      nodeEl.style.width = w + 'px'
+      if (n.tone) nodeEl.style.setProperty('--blk-c', toneVar(n.tone))
+      const itemsHtml = n.items?.length ? `<div class="m-items">${n.items.map(it => `<span>${it}</span>`).join('')}</div>` : ''
+      nodeEl.innerHTML = `<div class="m-head">${iconSvg(n.icon, 15)}<div class="m-title">${n.name}</div></div>${n.role ? `<div class="m-role">${n.role}</div>` : ''}${itemsHtml}`
+    } else if (n.kind === 'callout') {
+      nodeEl = el('div', 'blk-callout' + (n.dashed ? ' dashed' : ''), n.text)
+      nodeEl.style.left = n.x + 'px'
+      nodeEl.style.top = n.y + 'px'
+      if (n.w) nodeEl.style.width = n.w + 'px'
+    } else {
+      const w = n.w ?? 168
+      const left = n.cx != null ? n.cx - w / 2 : n.x
+      const cls = ['blk-node', n.hi ? 'hi' : '', n.style === 'dashed' ? 'dashed' : '', n.style === 'double' ? 'double' : ''].filter(Boolean).join(' ')
+      nodeEl = el('div', cls)
+      nodeEl.style.left = left + 'px'
+      nodeEl.style.top = n.y + 'px'
+      nodeEl.style.width = w + 'px'
+      if (n.tone) nodeEl.style.setProperty('--blk-c', toneVar(n.tone))
+      nodeEl.innerHTML = `<div class="n-row">${iconSvg(n.icon, 15)}<div class="n-name">${n.name}</div></div>${n.role ? `<div class="n-role">${n.role}</div>` : ''}`
+    }
+    nodeLayer.append(nodeEl)
+    nodeEls.set(n.id, { spec: n, el: nodeEl })
+  }
+
+  if (d.legend?.length) {
+    const leg = el('div', 'legend')
+    d.legend.forEach(item => {
+      const sw = `<i class="sw${item.dashed ? ' dashed' : ''}" style="border-color:${toneVar(item.tone)}"></i>`
+      leg.append(el('span', '', sw + item.label))
+    })
+    sec.append(leg)
+  }
+  if (d.facts?.length) {
+    const facts = el('div', 'facts')
+    d.facts.forEach(f => {
+      const col = el('div', '', `<h3>${f.label}</h3><strong>${f.value}</strong><p>${f.text}</p>`)
+      col.querySelector('strong').style.color = f.color ?? 'var(--ink)'
+      facts.append(col)
+    })
+    sec.append(facts)
+  }
+  if (d.note) sec.append(el('p', 'note', d.note))
+
+  // Layout groups & edges after fonts/styles settle
+  return { sec, layout: () => {
+    const cRect = canvas.getBoundingClientRect()
+    const boxOf = new Map()
+    const tileOf = new Map()
+
+    for (const [id, { spec, el: nel }] of nodeEls) {
+      const r = nel.getBoundingClientRect()
+      boxOf.set(id, { x: r.left - cRect.left, y: r.top - cRect.top, w: r.width, h: r.height })
+      if (spec.kind === 'tile') {
+        const tr = nel.querySelector('.tile').getBoundingClientRect()
+        tileOf.set(id, { x: tr.left - cRect.left, y: tr.top - cRect.top, w: tr.width, h: tr.height })
+      }
+    }
+
+    // Resolve groups in declared order (children before parents when nested)
+    const groupRects = new Map()
+    for (const g of d.groups ?? []) {
+      let rect
+      if (g.contains?.length) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+        for (const cid of g.contains) {
+          const b = boxOf.get(cid) ?? groupRects.get(cid)
+          if (!b) throw new Error(`group "${g.id}" references unknown id "${cid}"`)
+          minX = Math.min(minX, b.x); minY = Math.min(minY, b.y)
+          maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h)
+        }
+        const px = g.padX ?? 24, pt = g.padTop ?? 46, pb = g.padBottom ?? 22
+        rect = { x: minX - px, y: minY - pt, w: (maxX - minX) + px * 2, h: (maxY - minY) + pt + pb }
+      } else {
+        rect = { x: g.x, y: g.y, w: g.w, h: g.h }
+      }
+      groupRects.set(g.id, rect)
+      const styles = (g.style ?? 'solid').split(/\s+/)
+      const cls = ['grp', g.tone ? 'tone-' + g.tone : '', ...styles].filter(Boolean).join(' ')
+      const gel = el('div', cls)
+      gel.style.left = rect.x + 'px'; gel.style.top = rect.y + 'px'
+      gel.style.width = rect.w + 'px'; gel.style.height = rect.h + 'px'
+      const iconHtml = g.img ? `<img src="${g.img}" alt="">` : iconSvg(g.icon, 16)
+      gel.innerHTML = `<div class="g-label">${iconHtml}<span>${g.label}</span>${g.sub ? `<span class="g-sub">${g.sub}</span>` : ''}</div>`
+      if (g.tone && g.tone !== 'neutral') {
+        const lbl = gel.querySelector('.g-label')
+        if (g.style?.includes('tinted') || g.tone === 'coral' || g.tone === 'sage' || g.tone === 'amber') {
+          lbl.style.color = toneVar(g.tone)
+        }
+      }
+      groupLayer.prepend(gel)
+    }
+
+    // Auto-expand canvas height so nested groups or tall modules can never clip at the bottom edge
+    let maxBottom = H
+    for (const b of boxOf.values()) maxBottom = Math.max(maxBottom, b.y + b.h + 26)
+    for (const r of groupRects.values()) maxBottom = Math.max(maxBottom, r.y + r.h + 24)
+    if (maxBottom > H) {
+      const finalH = Math.ceil(maxBottom)
+      canvas.style.height = finalH + 'px'
+      edgeSvg.setAttribute('viewBox', `0 0 ${W} ${finalH}`)
+      gridSvg.setAttribute('viewBox', `0 0 ${W} ${finalH}`)
+      const bgRect = gridSvg.querySelector('rect')
+      if (bgRect) bgRect.setAttribute('height', String(finalH))
+    }
+
+    // Anchor helper: tiles anchor horizontally at tile mid-height and vertically below text / above tile
+    const GAP = 6
+    function anchor(id, side, offset = 0) {
+      const box = boxOf.get(id) ?? groupRects.get(id)
+      const tile = tileOf.get(id)
+      if (!box) throw new Error(`edge references unknown node "${id}"`)
+      if (tile) {
+        const cx = tile.x + tile.w / 2, cy = tile.y + tile.h / 2
+        if (side === 'right') return [tile.x + tile.w + GAP, cy + offset]
+        if (side === 'left') return [tile.x - GAP, cy + offset]
+        if (side === 'top') return [cx + offset, tile.y - GAP]
+        return [cx + offset, box.y + box.h + GAP]
+      }
+      const cx = box.x + box.w / 2, cy = box.y + box.h / 2
+      if (side === 'right') return [box.x + box.w + GAP, cy + offset]
+      if (side === 'left') return [box.x - GAP, cy + offset]
+      if (side === 'top') return [cx + offset, box.y - GAP]
+      return [cx + offset, box.y + box.h + GAP]
+    }
+
+    function autoSides(e) {
+      const a = tileOf.get(e.from) ?? boxOf.get(e.from)
+      const b = tileOf.get(e.to) ?? boxOf.get(e.to)
+      const dx = (b.x + b.w / 2) - (a.x + a.w / 2)
+      const dy = (b.y + b.h / 2) - (a.y + a.h / 2)
+      const fs = e.fromSide ?? (Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'bottom' : 'top'))
+      const ts = e.toSide ?? (Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'left' : 'right') : (dy >= 0 ? 'top' : 'bottom'))
+      return [fs, ts]
+    }
+
+    let edgeMarkup = `<defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/>
+      </marker>
+      <marker id="ar-open" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1.2 L8.5 5 L1 8.8" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>`
+
+    function anchorBand(id, axis) {
+      const r = tileOf.get(id) ?? boxOf.get(id) ?? groupRects.get(id)
+      const inset = 10
+      return axis === 'y' ? [r.y + inset, r.y + r.h - inset] : [r.x + inset, r.x + r.w - inset]
+    }
+
+    for (const e of d.edges ?? []) {
+      const [fs, ts] = autoSides(e)
+      const p1 = anchor(e.from, fs, e.fromOffset ?? 0)
+      const p2 = anchor(e.to, ts, e.toOffset ?? 0)
+      const route = e.route ?? 'auto'
+      const fHoriz = fs === 'left' || fs === 'right'
+      const tHoriz = ts === 'left' || ts === 'right'
+
+      // Snap opposing anchors onto a single straight axis whenever their safe bands overlap
+      // (eliminates tiny stair-step jogs between different-height cards and 1-4px slanted lines)
+      if (route === 'auto' && e.via == null && e.fromOffset == null && e.toOffset == null) {
+        if (fHoriz && tHoriz) {
+          const [a0, a1] = anchorBand(e.from, 'y'), [b0, b1] = anchorBand(e.to, 'y')
+          const lo = Math.max(a0, b0), hi = Math.min(a1, b1)
+          if (hi - lo >= 12) {
+            const tileY = tileOf.has(e.from) ? p1[1] : (tileOf.has(e.to) ? p2[1] : null)
+            const sharedY = tileY != null && tileY >= lo && tileY <= hi ? tileY : Math.round((lo + hi) / 2)
+            p1[1] = sharedY; p2[1] = sharedY
+          }
+        } else if (!fHoriz && !tHoriz) {
+          const [a0, a1] = anchorBand(e.from, 'x'), [b0, b1] = anchorBand(e.to, 'x')
+          const lo = Math.max(a0, b0), hi = Math.min(a1, b1)
+          if (hi - lo >= 12) {
+            const tileX = tileOf.has(e.from) ? p1[0] : (tileOf.has(e.to) ? p2[0] : null)
+            const sharedX = tileX != null && tileX >= lo && tileX <= hi ? tileX : Math.round((lo + hi) / 2)
+            p1[0] = sharedX; p2[0] = sharedX
+          }
+        }
+      }
+
+      let pts
+      if (route === 'straight' || (route === 'auto' && (Math.abs(p1[0] - p2[0]) < 8 || Math.abs(p1[1] - p2[1]) < 8))) {
+        if (Math.abs(p1[1] - p2[1]) < 8) p2[1] = p1[1]
+        else if (Math.abs(p1[0] - p2[0]) < 8) p2[0] = p1[0]
+        pts = [p1, p2]
+      } else if (route === 'hv') {
+        pts = [p1, [p2[0], p1[1]], p2]
+      } else if (route === 'vh') {
+        pts = [p1, [p1[0], p2[1]], p2]
+      } else if (route === 'hvh') {
+        const mx = e.via ?? (p1[0] + p2[0]) / 2
+        pts = [p1, [mx, p1[1]], [mx, p2[1]], p2]
+      } else if (route === 'vhv') {
+        const my = e.via ?? (p1[1] + p2[1]) / 2
+        pts = [p1, [p1[0], my], [p2[0], my], p2]
+      } else {
+        if (fHoriz && tHoriz) {
+          const mx = e.via ?? (p1[0] + p2[0]) / 2
+          pts = [p1, [mx, p1[1]], [mx, p2[1]], p2]
+        } else if (!fHoriz && !tHoriz) {
+          const my = e.via ?? (p1[1] + p2[1]) / 2
+          pts = [p1, [p1[0], my], [p2[0], my], p2]
+        } else if (fHoriz) {
+          pts = [p1, [p2[0], p1[1]], p2]
+        } else {
+          pts = [p1, [p1[0], p2[1]], p2]
+        }
+      }
+
+      const col = toneVar(e.tone ?? 'neutral')
+      const sw = e.tone === 'accent' ? 1.85 : 1.5
+      const dash = e.style === 'dashed' ? ' stroke-dasharray="4 5"' : ''
+      const marker = e.arrow === 'none' ? '' : (e.arrow === 'open' ? ' marker-end="url(#ar-open)"' : (e.arrow === 'both' ? ' marker-start="url(#ar)" marker-end="url(#ar)"' : ' marker-end="url(#ar)"'))
+      edgeMarkup += `<path class="edge-path" d="${roundedOrthPath(pts, e.radius ?? 10)}" stroke="${col}" stroke-width="${sw}"${dash}${marker}/>`
+
+      if (e.label) {
+        const mid = longestSegmentMid(pts)
+        const lx = e.labelAt ? e.labelAt[0] : (mid.x + (e.labelDx ?? (mid.horiz ? 0 : 12)))
+        const ly = e.labelAt ? e.labelAt[1] : (mid.y + (e.labelDy ?? (mid.horiz ? -9 : 4)))
+        const anchorAttr = e.labelAnchor ?? (e.labelAt || mid.horiz ? 'middle' : 'start')
+        edgeMarkup += `<text class="edge-lbl" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchorAttr}" fill="${col}">${e.label}</text>`
+      }
+    }
+    edgeSvg.innerHTML = edgeMarkup
+  } }
+}
+
+const list = Array.isArray(DATA) ? DATA : [DATA]
+const only = params.get('diagram')
+const shown = only == null ? list : list.filter((d, i) => d.id === only || String(i + 1) === only)
+if (!shown.length) throw new Error(`no diagram matches ?diagram=${only}`)
+
+applyThemeAndColors(shown[0])
+const root = document.getElementById('diagrams')
+const built = shown.map(d => {
+  const item = renderDiagram(d)
+  root.append(item.sec)
+  return item
+})
+
+document.fonts.ready.then(() => {
+  document.body.dataset.fonts = document.fonts.check('16px "Inter"') && document.fonts.check('16px "Geist Mono"')
+  try {
+    built.forEach(item => item.layout())
+  } catch (e) {
+    document.body.dataset.error = e.message
+    throw e
+  }
+  document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
+})
+</script>
+</body>
+</html>

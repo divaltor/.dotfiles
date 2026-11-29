@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-render lint for presenting-pr-changes HTML and inline SVG pages.
+"""Pre-render lint for creating-visuals HTML and inline SVG pages.
 
 Catches structural and style faults before Chrome renders the PNG:
 - banned SVG gradients, filters, shadows, or 3D/skew transforms
@@ -9,6 +9,8 @@ Catches structural and style faults before Chrome renders the PNG:
 - hardcoded local font paths instead of {{FONTS}}
 - missing data-height / data-fonts hooks required by render.sh
 """
+
+from __future__ import annotations
 
 import re
 import sys

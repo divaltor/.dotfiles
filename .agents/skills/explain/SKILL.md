@@ -38,7 +38,8 @@ which branch runs               pseudocode or control-flow diff
 flow, sequence, state           mermaid fence
 timing, profile, memory         ascii-diagrams skill
 numbers, chart, wireframe       ascii-diagrams skill (renders it)
-visual UI, dense concept        HTML artifact (request only)
+architecture, chart, image      creating-visuals skill (PNG/HTML)
+visual UI, dense concept        HTML artifact or creating-visuals (request only)
 ```
 
 If two shapes fit, pick the smaller; never stack views answering the same

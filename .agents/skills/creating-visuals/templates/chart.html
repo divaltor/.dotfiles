@@ -7,20 +7,42 @@
   @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
 
   :root {
-    --bg: oklch(98.2% 0.005 90);
-    --surface: oklch(95.2% 0.005 85);
-    --base-fill: oklch(95.4% 0.004 85);
-    --line: oklch(90.2% 0.006 85);
-    --context: oklch(74% 0.007 85);
-    --muted: oklch(46% 0.008 80);
-    --ink: oklch(20% 0.005 80);
-    --accent: oklch(55% 0.19 256);
-    --stage-next: oklch(49% 0.10 185);
-    --worse: oklch(55% 0.2 27);
+    color-scheme: light;
+    --bg: #F3F1EC;
+    --surface: #EDEBE6;
+    --base-fill: #EFEBE2;
+    --line: #D9D7D2;
+    --line-strong: #BFBDB9;
+    --context: #A3A19D;
+    --muted: #6D6C67;
+    --ink: #1F1E1C;
+    --accent: #3A4FD1;
+    --stage-next: #3071A1;
+    --worse: #C23B3B;
+    --success: #5B7457;
+    --warning: #906102;
+    --coral: #B1432C;
     --sans: 'Inter', sans-serif;
     --mono: 'Geist Mono', monospace;
     --label: 240px;
-    --end: 140px;
+    --end: 160px;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1F1E1C;
+    --surface: #252420;
+    --base-fill: #2B2A27;
+    --line: #3B3A38;
+    --line-strong: #535250;
+    --context: #6D6C69;
+    --muted: #A3A19F;
+    --ink: #F3F1EC;
+    --accent: #7E9AFF;
+    --stage-next: #6BA8D9;
+    --worse: #F17771;
+    --success: #90AA8D;
+    --warning: #E5B46C;
+    --coral: #EC7E65;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; }
@@ -73,36 +95,86 @@
   .facts strong { display: block; font: 500 22px/1.3 var(--sans); letter-spacing: -0.011em; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .facts p { margin-top: 4px; color: var(--muted); text-wrap: pretty; }
   .method { font: 400 15px/1.5 var(--sans); color: var(--muted); margin-top: 24px; max-width: 70ch; text-wrap: pretty; }
+
+  /* Ledger (derivation / calculation) */
+  .ledger-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 48px; }
+  .ledger-col-head { font: 500 16px/1.2 var(--sans); color: var(--ink); padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .ledger-row { display: grid; grid-template-columns: 24px 124px 1fr; column-gap: 16px; align-items: baseline; padding: 9px 0; font: 400 16px/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+  .ledger-row.subtotal { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; font-weight: 500; }
+  .ledger-row.total { border-top: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); margin-top: 8px; padding-top: 14px; font-weight: 500; }
+  .ledger-op { font-family: var(--mono); color: var(--muted); text-align: center; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
+  .ledger-val { text-align: right; color: var(--ink); font-weight: 500; white-space: nowrap; }
+  .ledger-row.total .ledger-val { font-size: 20px; letter-spacing: -0.015em; }
+  .ledger-desc { color: var(--ink); }
+  .ledger-desc .l-note { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+  .ledger-row.assumption .ledger-val { color: var(--muted); }
+
+  /* Comparison matrix */
+  .matrix-table { width: 100%; border-collapse: collapse; font: 400 15.5px/1.4 var(--sans); font-variant-numeric: tabular-nums; }
+  .matrix-table th, .matrix-table td { text-align: left; padding: 13px 16px 13px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .matrix-table thead th { font-weight: 500; color: var(--ink); padding-top: 0; padding-bottom: 14px; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent); }
+  .matrix-table thead th.opt-hi { color: var(--accent); }
+  .matrix-table thead th span { display: block; font-size: 13.5px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .matrix-table tbody th { font-weight: 450; color: var(--muted); width: 220px; }
+  .matrix-table td { color: var(--ink); }
+  .matrix-table td.win { color: var(--accent); font-weight: 500; }
+  .matrix-table td.tone-worse { color: var(--worse); font-weight: 500; }
+  .matrix-table td.tone-success { color: var(--success); font-weight: 500; }
+  .matrix-table td.tone-warning { color: var(--warning); font-weight: 500; }
+  .matrix-omitted { font: 400 14px/1.4 var(--sans); color: var(--muted); margin-top: 12px; }
 </style>
 </head>
 <body>
 <main id="charts"></main>
 
 <script>
-// Edit only DATA unless the layout breaks. Open with ?chart=<type> or ?chart=<1-based index> to render one entry.
+// Edit only DATA unless the layout breaks. Open with ?chart=<type|index>&theme=<light|dark>&accent=<alias|css>.
 // Types:
 //   reduction:  horizontal before/after bars with hatched reduction span (zero-based)
 //   stacked:    additive parts of a total, before and after (orientation: 'horizontal' default or 'vertical')
 //   grouped:    horizontal 3+ successive stages, each hatched back to baseline
 //   columns:    vertical 3+ successive stages (same data shape as grouped; alternative to horizontal bars)
 //   waterfall:  step-by-step attribution from baseline through savings/regressions to final value
-//   timeseries: 1 or 2 synchronized line traces with dashed event rules, direct labels, and optional capacity envelope
-//   bars:       horizontal ranking or counts, sorted descending; `highlight` marks the claimed rows
+//   timeseries: 1 or 2 synchronized line traces with event rules, bands, target rules, partial tail, and optional envelope
+//   indexed:    multi-series growth lines indexed to 1x baseline with dashed 1x rule and collision-free end labels
+//   cumulative: cumulative share curve (0-100%) on linear or log X axis with threshold rules and crossing callouts
+//   strip:      individual run dots (<30 samples) with median ticks and optional before/after shift bracket
+//   scatter:    two-variable tradeoff plot with direct point labels, optional target rules, and before->after vectors
+//   bars:       horizontal ranking or counts, sorted descending; supports `highlight`, `share: true`, `rest: true`
+//   ledger:     derivation / cost / budget ledger (1 column or side-by-side before/after columns)
+//   matrix:     comparison matrix of <=4 options across differing attributes, accent on winning cells
 // Optional fields on any chart:
-//   kind:       metric glyph above title: 'cpu'|'memory'|'io'|'latency'|'throughput'|'cost'|'cluster'
-//               or { icon, label, color }
-//   colors:     accent overrides { accent, 'stage-next', worse } (canvas/neutrals stay locked)
-//               `accent` accepts a named alias ('ft'|'peach'|'purple'|'crimson'|'green'|'teal') or any CSS color;
-//               also passable via URL (?accent=ft, ?accent=purple, ?accent=%237c3aed, ?stage-next=..., ?worse=...)
+//   kind:       metric glyph above title: 'cpu'|'memory'|'io'|'latency'|'throughput'|'cost'|'cluster' or { icon, label, color }
+//   theme:      'light' (default Paper 50) or 'dark' (Graphite 900); also passable via ?theme=dark
+//   colors:     accent overrides { accent, 'stage-next', worse } via alias ('indigo'|'sky'|'coral'|'sage'|'amber'|'crimson'|'ft') or CSS
 //   facts:      up to 3 columns [{ label, value, text, color }]
 //   note, method
-const ACCENTS = {
-  ft: { accent: 'oklch(57% 0.14 44)', 'stage-next': '#0d7680', worse: '#990f3d' },
-  peach: { accent: 'oklch(57% 0.14 44)' },
-  purple: { accent: 'oklch(53% 0.18 300)' },
-  crimson: { accent: 'oklch(50% 0.19 18)' },
-  green: { accent: 'oklch(48% 0.12 152)' },
-  teal: { accent: 'oklch(49% 0.10 185)' },
+const params = new URLSearchParams(location.search)
+const ACCENTS_LIGHT = {
+  indigo: { accent: '#3A4FD1', 'stage-next': '#3071A1', worse: '#C23B3B' },
+  sky: { accent: '#3071A1' },
+  coral: { accent: '#B1432C' },
+  sage: { accent: '#5B7457' },
+  amber: { accent: '#906102' },
+  crimson: { accent: '#C23B3B' },
+  ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
+  peach: { accent: '#B1432C' },
+  purple: { accent: '#3A4FD1' },
+  green: { accent: '#5B7457' },
+  teal: { accent: '#3071A1' },
+}
+const ACCENTS_DARK = {
+  indigo: { accent: '#7E9AFF', 'stage-next': '#6BA8D9', worse: '#F17771' },
+  sky: { accent: '#6BA8D9' },
+  coral: { accent: '#EC7E65' },
+  sage: { accent: '#90AA8D' },
+  amber: { accent: '#E5B46C' },
+  crimson: { accent: '#F17771' },
+  ft: { accent: '#EC7E65', 'stage-next': '#6BA8D9', worse: '#F17771' },
+  peach: { accent: '#EC7E65' },
+  purple: { accent: '#A5BBFF' },
+  green: { accent: '#90AA8D' },
+  teal: { accent: '#6BA8D9' },
 }
 const DATA = [
   {
@@ -235,6 +307,7 @@ const DATA = [
   },
   {
     type: 'bars',
+    share: true,
     title: 'Two teams own 543 of the 712 DAG files, 76%',
     sub: 'Python files under each team folder that construct a DAG',
     items: [
@@ -245,6 +318,172 @@ const DATA = [
       { name: 'Six other teams', value: 41, rest: true },
     ],
     note: 'Counted by matching <code>FTDAG</code> or <code>DAG(</code>, so a file with two DAGs counts once.',
+  },
+  {
+    type: 'indexed',
+    kind: 'throughput',
+    title: 'Batching raised worker throughput 3.1x while API traffic grew 1.3x',
+    sub: 'Weekly completed tasks per pod, indexed to week 1 baseline (1.0x)',
+    x: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7'],
+    xTicks: [0, 2, 4, 6],
+    domain: [0, 3.5],
+    ticks: [0, 1, 2, 3],
+    events: [{ at: 2, label: 'batching enabled' }],
+    series: [
+      { name: 'Batch worker', values: [120, 128, 195, 276, 330, 355, 372], highlight: true, color: 'var(--accent)' },
+      { name: 'Scheduled jobs', values: [410, 422, 438, 460, 480, 505, 533], color: 'var(--stage-next)' },
+      { name: 'Legacy runner', values: [290, 285, 296, 281, 278, 284, 275], color: 'var(--muted)' },
+    ],
+    note: 'Week 7 is a complete 7-day window. Raw volume differs by 3x across queues, so indexing isolates rate of change.',
+  },
+  {
+    type: 'cumulative',
+    kind: 'latency',
+    scale: 'log',
+    title: '90% of queries now finish within 42 ms, down from 180 ms',
+    sub: 'Cumulative latency share across 12,400 production read queries (log scale)',
+    xDomain: [1, 1000],
+    xTicks: [[1, '1 ms'], [10, '10 ms'], [100, '100 ms'], [1000, '1 s']],
+    series: [
+      {
+        name: 'before',
+        color: 'var(--muted)',
+        points: [[2, 2], [5, 11], [10, 24], [20, 42], [42, 61], [80, 74], [180, 90], [400, 97], [900, 100]],
+        labelAt: [92, 68],
+      },
+      {
+        name: 'after',
+        color: 'var(--accent)',
+        highlight: true,
+        points: [[1.5, 4], [4, 22], [8, 44], [15, 65], [28, 81], [42, 90], [90, 97], [220, 99.5], [450, 100]],
+        labelAt: [10, 72],
+      },
+    ],
+    thresholds: [
+      { y: 90, x: 42, label: '90% <= 42 ms', color: 'var(--accent)', dx: -10, dy: -12, anchor: 'end' },
+      { y: 90, x: 180, label: 'before: 180 ms', color: 'var(--muted)', dx: 12, dy: 16, anchor: 'start' },
+    ],
+    note: 'Measured at the API gateway over 24 hours on warm caches. Cold-start tail (>500 ms) was unchanged.',
+  },
+  {
+    type: 'strip',
+    kind: 'memory',
+    title: 'Lazy imports cut median RSS by 27% to 48% and tightened worst-case spread',
+    sub: 'Individual parse runs per DAG (12 runs each), vertical bar marks median',
+    unit: 'MB',
+    domain: [150, 420],
+    ticks: [150, 200, 250, 300, 350, 400],
+    rows: [
+      {
+        name: 'events_cdc', id: true,
+        before: [324, 331, 336, 339, 340, 342, 345, 351, 358, 366, 374, 389],
+        after:  [196, 199, 202, 205, 206, 208, 210, 211, 214, 218, 221, 228],
+      },
+      {
+        name: 'usage_report', id: true,
+        before: [348, 355, 362, 368, 371, 372, 375, 380, 384, 391, 398, 405],
+        after:  [184, 188, 190, 192, 194, 195, 197, 200, 204, 209, 213, 219],
+      },
+      {
+        name: 'node_selector', id: true,
+        before: [342, 349, 354, 358, 360, 361, 363, 368, 372, 376, 382, 390],
+        after:  [248, 253, 257, 260, 262, 263, 265, 268, 270, 274, 278, 283],
+      },
+    ],
+    note: 'Showing all 12 runs exposes the before-change GC tail (up to 405 MB) that a median bar alone would hide.',
+  },
+  {
+    type: 'scatter',
+    kind: 'latency',
+    title: 'Streaming parser cuts p95 latency by 61% without raising memory',
+    sub: 'Median RSS (y) vs p95 parse latency (x) across four candidate implementations',
+    xAxis: { label: 'p95 parse latency', unit: 'ms', domain: [0, 300], ticks: [0, 75, 150, 225, 300] },
+    yAxis: { label: 'Median RSS', unit: 'MB', domain: [0, 450], ticks: [0, 150, 300, 450] },
+    yRule: { value: 256, label: '256 MB pod budget' },
+    points: [
+      { id: 'before', name: 'Current DOM parser', x: 248, y: 340, color: 'var(--muted)', dx: -12, dy: -12, anchor: 'end' },
+      { id: 'cache', name: 'In-memory cache', x: 112, y: 392, color: 'var(--worse)', dx: 12, dy: 4, anchor: 'start' },
+      { id: 'worker', name: 'Subprocess pool', x: 164, y: 215, color: 'var(--stage-next)', dx: 12, dy: 4, anchor: 'start' },
+      { id: 'stream', name: 'Streaming parser', x: 96, y: 194, highlight: true, color: 'var(--accent)', dx: 0, dy: 24, anchor: 'middle' },
+    ],
+    vectors: [
+      { from: 'before', to: 'stream', label: '\u221261% latency, \u221243% RAM', dx: -14, dy: -18, anchor: 'end' },
+    ],
+    note: 'In-memory caching speeds up parsing but pushes pods above the 256 MB request limit under burst load.',
+  },
+  {
+    type: 'ledger',
+    kind: 'cost',
+    title: 'Consolidating NAT gateways cuts monthly egress spend from $2,140 to $680',
+    sub: 'Monthly AWS networking bill across 3 production EKS clusters (us-east-1 list prices)',
+    columns: [
+      {
+        title: 'Before (per-AZ NAT + public S3 egress)',
+        rows: [
+          { op: '', value: '$591', label: '6 NAT gateways', note: '2 per cluster x $0.045/hr x 730 hrs' },
+          { op: '+', value: '$1,395', label: 'NAT data processing', note: '31 TB/mo x $0.045/GB (measured Oct)' },
+          { op: '+', value: '$0', label: 'S3 gateway endpoint', note: 'not configured (all S3 goes via NAT)', kind: 'assumption' },
+          { op: '+', value: '$154', label: 'Cross-AZ transfer', note: '15.4 TB/mo x $0.01/GB (assumption: steady)', kind: 'assumption' },
+          { op: '=', value: '$2,140', label: 'Monthly total', kind: 'total', color: 'var(--muted)' },
+        ],
+      },
+      {
+        title: 'After (S3 gateway endpoint + shared NAT)',
+        rows: [
+          { op: '', value: '$296', label: '3 shared NAT gateways', note: '1 per AZ via Transit Gateway route' },
+          { op: '+', value: '$270', label: 'Remaining NAT traffic', note: '6 TB/mo non-AWS egress x $0.045/GB' },
+          { op: '+', value: '$0', label: 'S3 gateway endpoint', note: '25 TB/mo S3 traffic moved off NAT (free)' },
+          { op: '+', value: '$114', label: 'Cross-AZ transfer', note: '11.4 TB/mo with topology-aware routing' },
+          { op: '=', value: '$680', label: 'Monthly total (\u2212$1,460 / \u221268%)', kind: 'total', color: 'var(--accent)' },
+        ],
+      },
+    ],
+    note: 'Break-even is immediate with zero migration downtime. Every additional 1 TB of S3 traffic now adds $0 instead of $45.',
+  },
+  {
+    type: 'matrix',
+    kind: 'cluster',
+    title: 'Streaming parser meets the 256 MB pod budget without an external broker',
+    sub: 'Tradeoffs across the four candidate architectures (accent marks best in row; red exceeds budget or adds infra)',
+    options: [
+      { name: 'Current DOM', sub: 'today' },
+      { name: 'In-memory cache', sub: 'LRU per pod' },
+      { name: 'Redis cache', sub: 'shared cluster' },
+      { name: 'Streaming parser', sub: 'proposed', highlight: true },
+    ],
+    rows: [
+      { attr: 'Peak pod RSS', cells: [
+        { text: '340 MB (>budget)', tone: 'worse' },
+        { text: '392 MB (>budget)', tone: 'worse' },
+        { text: '210 MB' },
+        { text: '194 MB', win: true },
+      ] },
+      { attr: 'p95 parse latency', cells: [
+        { text: '248 ms' },
+        { text: '112 ms' },
+        { text: '118 ms' },
+        { text: '96 ms', win: true },
+      ] },
+      { attr: 'New infra to operate', cells: [
+        { text: 'None' },
+        { text: 'None' },
+        { text: 'Redis HA cluster', tone: 'worse' },
+        { text: 'None' },
+      ] },
+      { attr: 'Cold-start penalty', cells: [
+        { text: 'High (full load)', tone: 'warning' },
+        { text: 'High until warm', tone: 'warning' },
+        { text: 'Low (shared)' },
+        { text: 'None (streams)', win: true },
+      ] },
+      { attr: 'Rollback path', cells: [
+        { text: 'Baseline' },
+        { text: 'Config flag' },
+        { text: 'Drain + schema', tone: 'warning' },
+        { text: 'Single flag' },
+      ] },
+    ],
+    omitted: '4 identical rows omitted: auth model, DAG compatibility, retry semantics, and log format are unchanged across all options.',
   },
 ]
 
@@ -459,12 +698,14 @@ function stackedChart(c) {
   return wrap
 }
 
-function barsRow(c, r, max) {
+function barsRow(c, r, max, total) {
   const row = el('div', 'row'), track = el('div', 'track')
   row.append(el('div', 'name', label(r)), track, el('div'))
   const w = (r.value / max) * 100
   const b = el('div', 'bar' + (r.highlight ? ' named' : '')); b.style.left = 0; b.style.width = w + '%'; b.style.color = r.highlight ? 'var(--accent)' : 'var(--context)'; track.append(b)
-  const v = el('div', 'val', r.value); v.style.left = `calc(${w}% + 8px)`; if (r.rest) v.style.color = 'var(--muted)'; track.append(v)
+  const shareStr = c.share && total > 0 ? ` <span style="color:var(--muted);font-weight:400">(${Math.round((r.value / total) * 100)}%)</span>` : ''
+  const unitStr = c.unit ? ` ${c.unit}` : ''
+  const v = el('div', 'val', `${fmt(r.value)}${unitStr}${shareStr}`); v.style.left = `calc(${w}% + 8px)`; if (r.rest) v.style.color = 'var(--muted)'; else if (r.highlight) v.style.color = 'var(--accent)'; track.append(v)
   return row
 }
 
@@ -679,6 +920,19 @@ function timeseriesChart(c) {
       s += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--muted)" font-size="13">${idx === p.ticks.length - 1 ? `${fmt(t)}${p.unit}` : fmt(t)}</text>`
     })
 
+    ;(p.bands ?? []).forEach(bd => {
+      const xb1 = xOf(bd.from), xb2 = xOf(bd.to)
+      s += `<rect x="${xb1}" y="${padT}" width="${Math.max(4, xb2 - xb1)}" height="${ph}" fill="var(--ink)" fill-opacity="0.05"/>`
+      if (bd.label) s += `<text x="${(xb1 + xb2) / 2}" y="${padT + 12}" text-anchor="middle" fill="var(--muted)" font-size="11.5">${bd.label}</text>`
+    })
+
+    ;(p.rules ?? []).forEach(rl => {
+      const yr = yOf(rl.y)
+      const col = rl.color ?? 'var(--muted)'
+      s += `<line x1="${padL}" y1="${yr}" x2="${W - padR}" y2="${yr}" stroke="${col}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 4"/>`
+      if (rl.label) s += `<text x="${W - padR - 4}" y="${yr - 6}" text-anchor="end" fill="${col}" font-size="12" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${rl.label}</text>`
+    })
+
     ;(p.events ?? []).forEach(ev => {
       const xe = xOf(ev.at)
       s += `<line x1="${xe}" y1="${padT - 2}" x2="${xe}" y2="${padT + ph}" stroke="var(--ink)" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="3 3"/>`
@@ -691,8 +945,14 @@ function timeseriesChart(c) {
     })
 
     p.series.forEach(ser => {
-      const pts = ser.data.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')
+      const solidData = ser.partial && ser.data.length >= 2 ? ser.data.slice(0, -1) : ser.data
+      const pts = solidData.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')
       s += `<polyline points="${pts}" fill="none" stroke="${ser.color}" stroke-width="${ser.width ?? 1.6}" stroke-linejoin="round" stroke-linecap="round"/>`
+      if (ser.partial && ser.data.length >= 2) {
+        const i1 = ser.data.length - 2, i2 = ser.data.length - 1
+        s += `<line x1="${xOf(i1)}" y1="${yOf(ser.data[i1])}" x2="${xOf(i2)}" y2="${yOf(ser.data[i2])}" stroke="${ser.color}" stroke-width="${ser.width ?? 1.6}" stroke-dasharray="4 4" stroke-linecap="round"/>`
+        s += `<circle cx="${xOf(i2)}" cy="${yOf(ser.data[i2])}" r="3.5" fill="var(--bg)" stroke="${ser.color}" stroke-width="1.75"/>`
+      }
     })
 
     p.series.forEach(ser => {
@@ -783,10 +1043,307 @@ function reductionChart(c) {
   return svg
 }
 
+function indexedChart(c) {
+  const W = 936, H = 310, padL = 56, padR = 176, padT = 26, padB = 36
+  const pw = W - padL - padR, ph = H - padT - padB
+  const n = c.x.length
+  const xOf = i => padL + (i / Math.max(1, n - 1)) * pw
+  const [yMin, yMax] = c.domain
+  const yOf = v => padT + ph * (1 - (v - yMin) / (yMax - yMin))
+  const { svg } = svgChart(c, H, W)
+  let s = ''
+
+  c.ticks.forEach((t, idx) => {
+    const y = yOf(t)
+    const isBase = t === 1
+    s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isBase ? 'var(--line-strong)' : 'var(--line)'}" stroke-width="${isBase ? 1.25 : 1}"${isBase ? ' stroke-dasharray="4 4"' : ''}/>`
+    s += `<text x="${padL - 12}" y="${y + 5}" text-anchor="end" fill="${isBase ? 'var(--ink)' : 'var(--muted)'}" font-size="14.5">${t}x</text>`
+  })
+
+  ;(c.bands ?? []).forEach(bd => {
+    const xb1 = xOf(bd.from), xb2 = xOf(bd.to)
+    s += `<rect x="${xb1}" y="${padT}" width="${Math.max(4, xb2 - xb1)}" height="${ph}" fill="var(--ink)" fill-opacity="0.05"/>`
+    if (bd.label) s += `<text x="${(xb1 + xb2) / 2}" y="${padT + 14}" text-anchor="middle" fill="var(--muted)" font-size="12.5">${bd.label}</text>`
+  })
+
+  ;(c.events ?? []).forEach(ev => {
+    const xe = xOf(ev.at)
+    s += `<line x1="${xe}" y1="${padT}" x2="${xe}" y2="${padT + ph}" stroke="var(--ink)" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="3 3"/>`
+    s += `<text x="${xe + 8}" y="${padT + 14}" text-anchor="start" fill="var(--muted)" font-size="13" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${ev.label}</text>`
+  })
+
+  const xTicks = c.xTicks ?? c.x.map((_, i) => i)
+  xTicks.forEach(idx => {
+    const anchor = idx === 0 ? 'start' : (idx === n - 1 ? 'end' : 'middle')
+    s += `<text x="${xOf(idx)}" y="${H - 8}" text-anchor="${anchor}" fill="var(--muted)" font-size="14">${c.x[idx]}</text>`
+  })
+
+  const endLabels = []
+  c.series.forEach(ser => {
+    const base = ser.indexed ? 1 : ser.values[0]
+    const norm = ser.values.map(v => v / base)
+    const solid = ser.partial && norm.length >= 2 ? norm.slice(0, -1) : norm
+    const pts = solid.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')
+    const col = ser.color ?? (ser.highlight ? 'var(--accent)' : 'var(--context)')
+    const sw = ser.highlight ? 2.4 : 1.65
+    s += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`
+    if (ser.partial && norm.length >= 2) {
+      const i1 = norm.length - 2, i2 = norm.length - 1
+      s += `<line x1="${xOf(i1)}" y1="${yOf(norm[i1])}" x2="${xOf(i2)}" y2="${yOf(norm[i2])}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="4 4" stroke-linecap="round"/>`
+    }
+    const lastV = norm.at(-1), lx = xOf(norm.length - 1), ly = yOf(lastV)
+    if (ser.highlight || ser.partial) {
+      s += `<circle cx="${lx}" cy="${ly}" r="4" fill="var(--bg)" stroke="${col}" stroke-width="2"/>`
+    }
+    endLabels.push({ y: ly, rawY: ly, name: ser.name, mult: `${lastV.toFixed(1)}x`, col, highlight: !!ser.highlight })
+  })
+
+  endLabels.sort((a, b) => a.y - b.y)
+  for (let i = 1; i < endLabels.length; i++) {
+    if (endLabels[i].y - endLabels[i - 1].y < 22) endLabels[i].y = endLabels[i - 1].y + 22
+  }
+  endLabels.forEach(lb => {
+    const tx = W - padR + 14
+    s += `<text x="${tx}" y="${lb.y + 5}" fill="${textColor(lb.col)}" font-size="14.5" font-weight="${lb.highlight ? 600 : 500}">${lb.name} <tspan dx="4" font-weight="600">${lb.mult}</tspan></text>`
+  })
+
+  svg.innerHTML = s
+  return svg
+}
+
+function cumulativeChart(c) {
+  const W = 936, H = 316, padL = 62, padR = 24, padT = 28, padB = 42
+  const pw = W - padL - padR, ph = H - padT - padB
+  const [xMin, xMax] = c.xDomain
+  const isLog = c.scale === 'log'
+  const mapX = v => isLog
+    ? (Math.log10(v) - Math.log10(xMin)) / (Math.log10(xMax) - Math.log10(xMin))
+    : (v - xMin) / (xMax - xMin)
+  const xOf = v => padL + mapX(v) * pw
+  const yOf = v => padT + ph * (1 - v / 100)
+  const { svg } = svgChart(c, H, W)
+  let s = ''
+
+  ;[0, 25, 50, 75, 100].forEach(t => {
+    const y = yOf(t)
+    s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${t === 0 ? 'var(--line-strong)' : 'var(--line)'}" stroke-width="1"/>`
+    s += `<text x="${padL - 12}" y="${y + 5}" text-anchor="end" fill="var(--muted)" font-size="14.5">${t === 100 ? '100%' : t}</text>`
+  })
+
+  c.xTicks.forEach(([val, lbl], i) => {
+    const x = xOf(val)
+    if (i > 0) s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ph}" stroke="var(--line)" stroke-opacity="0.55" stroke-width="1"/>`
+    const anchor = i === 0 ? 'start' : (i === c.xTicks.length - 1 ? 'end' : 'middle')
+    s += `<text x="${x}" y="${H - 10}" text-anchor="${anchor}" fill="var(--muted)" font-size="14.5">${lbl}</text>`
+  })
+
+  c.series.forEach(ser => {
+    const pts = ser.points.map(([xv, yv]) => `${xOf(xv).toFixed(1)},${yOf(yv).toFixed(1)}`).join(' ')
+    const col = ser.color ?? (ser.highlight ? 'var(--accent)' : 'var(--context)')
+    s += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${ser.highlight ? 2.4 : 1.75}" stroke-linejoin="round" stroke-linecap="round"/>`
+    if (ser.labelAt) {
+      s += `<text x="${xOf(ser.labelAt[0])}" y="${yOf(ser.labelAt[1])}" fill="${textColor(col)}" font-size="15" font-weight="${ser.highlight ? 600 : 500}" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${ser.name}</text>`
+    }
+  })
+
+  ;(c.thresholds ?? []).forEach(th => {
+    const tx = xOf(th.x), ty = yOf(th.y), col = th.color ?? 'var(--accent)'
+    s += `<line x1="${padL}" y1="${ty}" x2="${tx}" y2="${ty}" stroke="${col}" stroke-opacity="0.6" stroke-width="1.25" stroke-dasharray="4 4"/>`
+    s += `<line x1="${tx}" y1="${ty}" x2="${tx}" y2="${padT + ph}" stroke="${col}" stroke-opacity="0.6" stroke-width="1.25" stroke-dasharray="4 4"/>`
+    s += `<circle cx="${tx}" cy="${ty}" r="4.5" fill="var(--bg)" stroke="${col}" stroke-width="2.25"/>`
+    s += `<text x="${tx + (th.dx ?? 10)}" y="${ty + (th.dy ?? -10)}" text-anchor="${th.anchor ?? 'start'}" fill="${col}" font-size="14.5" font-weight="550" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${th.label}</text>`
+  })
+
+  svg.innerHTML = s
+  return svg
+}
+
+function median(arr) {
+  const a = [...arr].sort((x, y) => x - y), m = Math.floor(a.length / 2)
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2
+}
+
+function stripChart(c) {
+  const W = 936, left = c.left ?? 176, rightPad = 176, plotW = W - left - rightPad
+  const [dMin, dMax] = c.domain
+  const xOf = v => left + ((v - dMin) / (dMax - dMin)) * plotW
+  const paired = c.rows.some(r => r.before && r.after)
+  const rowH = paired ? 112 : 68
+  const H = c.rows.length * rowH + 40
+  const { svg } = svgChart(c, H, W)
+  let s = ''
+
+  c.ticks.forEach((t, i) => {
+    const x = xOf(t)
+    s += `<line x1="${x}" y1="12" x2="${x}" y2="${H - 34}" stroke="var(--line)" stroke-width="1"/>`
+    const lbl = i === c.ticks.length - 1 ? `${fmt(t)} ${c.unit}` : fmt(t)
+    s += `<text x="${x}" y="${H - 10}" text-anchor="${i === 0 ? 'start' : (i === c.ticks.length - 1 ? 'end' : 'middle')}" fill="var(--muted)" font-size="14.5">${lbl}</text>`
+  })
+
+  function drawDots(vals, yCenter, col, isBase) {
+    const sorted = [...vals].sort((a, b) => a - b)
+    const placed = []
+    sorted.forEach(v => {
+      const px = xOf(v)
+      let py = yCenter
+      for (const offset of [0, -8.5, 8.5, -16, 16]) {
+        const cand = yCenter + offset
+        if (!placed.some(p => Math.hypot(p.x - px, p.y - cand) < 8.8)) { py = cand; break }
+      }
+      placed.push({ x: px, y: py })
+      s += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.6" fill="${isBase ? 'var(--base-fill)' : tint(col, 24)}" stroke="${col}" stroke-width="1.3" stroke-opacity="${isBase ? 0.78 : 0.95}"/>`
+    })
+    const med = median(vals), mx = xOf(med)
+    s += `<line x1="${mx}" y1="${yCenter - 17}" x2="${mx}" y2="${yCenter + 17}" stroke="var(--bg)" stroke-width="5" stroke-linecap="round"/>`
+    s += `<line x1="${mx}" y1="${yCenter - 16}" x2="${mx}" y2="${yCenter + 16}" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/>`
+    return med
+  }
+
+  c.rows.forEach((r, idx) => {
+    const top = idx * rowH + 14
+    if (paired) {
+      const yB = top + 34, yA = top + 72
+      s += `<g${r.id ? ' class="id"' : ''}>${text(0, top + 12, r.name, 'var(--ink)', 'start', 500)}</g>`
+      s += `<line x1="${left}" y1="${yB}" x2="${W - rightPad}" y2="${yB}" stroke="var(--line)" stroke-opacity="0.7" stroke-width="1"/>`
+      s += `<line x1="${left}" y1="${yA}" x2="${W - rightPad}" y2="${yA}" stroke="var(--line)" stroke-opacity="0.7" stroke-width="1"/>`
+      s += text(0, yB + 5, 'before', 'var(--muted)', 'start', 400)
+      const medB = drawDots(r.before, yB, 'var(--muted)', true)
+      const medA = median(r.after)
+      const delta = medA - medB
+      const col = isWorse(c, delta) ? 'var(--worse)' : 'var(--accent)'
+      s += text(0, yA + 5, 'after', col, 'start', 500)
+      drawDots(r.after, yA, col, false)
+      const pctCh = Math.round((medA / medB - 1) * 100)
+      s += text(W - rightPad + 16, yB + 5, `${fmt(medB)} ${c.unit}`, 'var(--muted)', 'start', 400)
+      s += text(W - rightPad + 16, yA + 5, `${fmt(medA)} ${c.unit} <tspan dx="6" font-weight="400">(${pctCh < 0 ? '\u2212' : '+'}${Math.abs(pctCh)}%)</tspan>`, col, 'start', 500)
+    } else {
+      const yC = top + 24
+      const col = r.highlight ? 'var(--accent)' : 'var(--muted)'
+      s += `<g${r.id ? ' class="id"' : ''}>${text(0, yC + 5, r.name, r.highlight ? 'var(--ink)' : 'var(--muted)', 'start', r.highlight ? 500 : 400)}</g>`
+      s += `<line x1="${left}" y1="${yC}" x2="${W - rightPad}" y2="${yC}" stroke="var(--line)" stroke-width="1"/>`
+      const med = drawDots(r.values, yC, col, !r.highlight)
+      s += text(W - rightPad + 16, yC + 5, `median ${fmt(med)} ${c.unit}`, col, 'start', r.highlight ? 500 : 400)
+    }
+  })
+
+  svg.innerHTML = s
+  return svg
+}
+
+function scatterChart(c) {
+  const W = 936, H = 360, padL = 78, padR = 32, padT = 28, padB = 56
+  const pw = W - padL - padR, ph = H - padT - padB
+  const [xMin, xMax] = c.xAxis.domain, [yMin, yMax] = c.yAxis.domain
+  const xOf = v => padL + ((v - xMin) / (xMax - xMin)) * pw
+  const yOf = v => padT + ph * (1 - (v - yMin) / (yMax - yMin))
+  const { svg } = svgChart(c, H, W)
+  let s = `<defs><marker id="sc-ar" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 1.5 L9 5 L0 8.5 z" fill="var(--accent)"/></marker></defs>`
+
+  c.yAxis.ticks.forEach((t, i) => {
+    const y = yOf(t)
+    s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${t === 0 ? 'var(--line-strong)' : 'var(--line)'}" stroke-width="1"/>`
+    const lbl = i === c.yAxis.ticks.length - 1 ? `${fmt(t)} ${c.yAxis.unit}` : fmt(t)
+    s += `<text x="${padL - 12}" y="${y + 5}" text-anchor="end" fill="var(--muted)" font-size="14">${lbl}</text>`
+  })
+  c.xAxis.ticks.forEach((t, i) => {
+    const x = xOf(t)
+    if (i > 0) s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ph}" stroke="var(--line)" stroke-opacity="0.65" stroke-width="1"/>`
+    const lbl = i === c.xAxis.ticks.length - 1 ? `${fmt(t)} ${c.xAxis.unit}` : fmt(t)
+    s += `<text x="${x}" y="${padT + ph + 24}" text-anchor="${i === 0 ? 'start' : (i === c.xAxis.ticks.length - 1 ? 'end' : 'middle')}" fill="var(--muted)" font-size="14">${lbl}</text>`
+  })
+  if (c.xAxis.label) s += `<text x="${padL + pw / 2}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="14.5">${c.xAxis.label}</text>`
+
+  if (c.yRule) {
+    const yr = yOf(c.yRule.value)
+    s += `<line x1="${padL}" y1="${yr}" x2="${W - padR}" y2="${yr}" stroke="var(--muted)" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="4 4"/>`
+    s += `<text x="${W - padR - 4}" y="${yr - 7}" text-anchor="end" fill="var(--muted)" font-size="13" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.yRule.label}</text>`
+  }
+  if (c.xRule) {
+    const xr = xOf(c.xRule.value)
+    s += `<line x1="${xr}" y1="${padT}" x2="${xr}" y2="${padT + ph}" stroke="var(--muted)" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="4 4"/>`
+    s += `<text x="${xr + 8}" y="${padT + 14}" text-anchor="start" fill="var(--muted)" font-size="13" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.xRule.label}</text>`
+  }
+
+  const byId = Object.fromEntries(c.points.filter(p => p.id).map(p => [p.id, p]))
+  ;(c.vectors ?? []).forEach(v => {
+    const p1 = byId[v.from], p2 = byId[v.to]
+    if (!p1 || !p2) return
+    const x1 = xOf(p1.x), y1 = yOf(p1.y), x2 = xOf(p2.x), y2 = yOf(p2.y)
+    const dist = Math.hypot(x2 - x1, y2 - y1) || 1
+    const sx = x1 + ((x2 - x1) / dist) * 10, sy = y1 + ((y2 - y1) / dist) * 10
+    const ex = x2 - ((x2 - x1) / dist) * 12, ey = y2 - ((y2 - y1) / dist) * 12
+    const col = v.color ?? 'var(--accent)'
+    s += `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#sc-ar)"/>`
+    if (v.label) {
+      s += `<text x="${(sx + ex) / 2 + (v.dx ?? 12)}" y="${(sy + ey) / 2 + (v.dy ?? 16)}" text-anchor="${v.anchor ?? 'start'}" fill="${col}" font-size="13.5" font-weight="550" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${v.label}</text>`
+    }
+  })
+
+  c.points.forEach(p => {
+    const px = xOf(p.x), py = yOf(p.y)
+    const col = p.color ?? (p.highlight ? 'var(--accent)' : 'var(--muted)')
+    const r = p.highlight ? 6.5 : 5
+    s += `<circle cx="${px}" cy="${py}" r="${r}" fill="${p.highlight ? tint(col, 24) : 'var(--bg)'}" stroke="${col}" stroke-width="${p.highlight ? 2.25 : 1.75}"/>`
+    s += `<text x="${px + (p.dx ?? 10)}" y="${py + (p.dy ?? 5)}" text-anchor="${p.anchor ?? 'start'}" fill="${p.highlight ? col : 'var(--ink)'}" font-size="14.5" font-weight="${p.highlight ? 600 : 500}" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${p.name} <tspan fill="var(--muted)" font-weight="400">(${fmt(p.x)} ${c.xAxis.unit}, ${fmt(p.y)} ${c.yAxis.unit})</tspan></text>`
+  })
+
+  svg.innerHTML = s
+  return svg
+}
+
+function ledgerChart(c) {
+  const cols = c.columns ?? [{ title: c.columnTitle, rows: c.rows }]
+  const grid = el('div', 'ledger-grid')
+  cols.forEach(col => {
+    const box = document.createElement('div')
+    if (col.title) box.append(el('div', 'ledger-col-head', col.title))
+    col.rows.forEach(r => {
+      const cls = 'ledger-row' + (r.kind ? ' ' + r.kind : '')
+      const row = el('div', cls)
+      row.append(el('span', 'ledger-op', r.op ?? ''))
+      const val = el('span', 'ledger-val', r.value)
+      if (r.color) val.style.color = r.color
+      row.append(val)
+      const desc = el('div', 'ledger-desc', r.label + (r.note ? `<span class="l-note">${r.note}</span>` : ''))
+      if (r.kind === 'total' && r.color) desc.style.color = r.color
+      row.append(desc)
+      box.append(row)
+    })
+    grid.append(box)
+  })
+  return grid
+}
+
+function matrixChart(c) {
+  const wrap = document.createElement('div')
+  const tbl = el('table', 'matrix-table')
+  const thead = document.createElement('thead'), trH = document.createElement('tr')
+  trH.append(el('th', '', ''))
+  c.options.forEach(opt => {
+    trH.append(el('th', opt.highlight ? 'opt-hi' : '', opt.name + (opt.sub ? `<span>${opt.sub}</span>` : '')))
+  })
+  thead.append(trH); tbl.append(thead)
+  const tbody = document.createElement('tbody')
+  c.rows.forEach(r => {
+    const tr = document.createElement('tr')
+    tr.append(el('th', '', r.attr))
+    r.cells.forEach(cell => {
+      const cfg = typeof cell === 'string' ? { text: cell } : cell
+      const cls = [cfg.win ? 'win' : '', cfg.tone ? 'tone-' + cfg.tone : ''].filter(Boolean).join(' ')
+      tr.append(el('td', cls, cfg.text))
+    })
+    tbody.append(tr)
+  })
+  tbl.append(tbody); wrap.append(tbl)
+  if (c.omitted) wrap.append(el('p', 'matrix-omitted', c.omitted))
+  return wrap
+}
+
 const ACCENT_KEYS = ['accent', 'stage-next', 'worse']
-function applyColors(target, colors) {
+function applyColors(target, colors, isDark) {
   if (!colors) return
-  const preset = typeof colors.accent === 'string' ? ACCENTS[colors.accent.toLowerCase()] : null
+  const palette = isDark ? ACCENTS_DARK : ACCENTS_LIGHT
+  const preset = typeof colors.accent === 'string' ? palette[colors.accent.toLowerCase()] : null
   const merged = { ...(preset ?? {}), ...colors }
   if (preset) merged.accent = preset.accent
   for (const key of ACCENT_KEYS) {
@@ -794,20 +1351,23 @@ function applyColors(target, colors) {
   }
 }
 
-const params = new URLSearchParams(location.search)
 const only = params.get('chart')
 const urlColors = Object.fromEntries(ACCENT_KEYS.map(k => [k, params.get(k)]).filter(([, v]) => v))
 const hasUrlColors = Object.keys(urlColors).length > 0
 const shown = only == null ? DATA : DATA.filter((c, i) => c.type === only || String(i + 1) === only)
 if (!shown.length) throw new Error(`no chart matches ?chart=${only}`)
+const theme = (params.get('theme') ?? (shown.length === 1 ? shown[0].theme : null) ?? 'light').toLowerCase()
+if (theme === 'dark') document.documentElement.dataset.theme = 'dark'
+const isDark = theme === 'dark'
+
 const chartColors = c => (c.accent || c.colors ? { ...(c.accent ? { accent: c.accent } : {}), ...(c.colors ?? {}) } : null)
 if (hasUrlColors || shown.length === 1) {
-  applyColors(document.documentElement, { ...(shown.length === 1 ? chartColors(shown[0]) : {}), ...urlColors })
+  applyColors(document.documentElement, { ...(shown.length === 1 ? chartColors(shown[0]) : {}), ...urlColors }, isDark)
 }
 const root = document.getElementById('charts')
 for (const c of shown) {
   const sec = el('section', 'chart')
-  if (!hasUrlColors && shown.length > 1) applyColors(sec, chartColors(c))
+  if (!hasUrlColors && shown.length > 1) applyColors(sec, chartColors(c), isDark)
   if (c.kind) sec.append(kindBadge(c.kind))
   sec.append(el('h1', '', c.title), el('p', 'sub', c.sub))
   const plot = el('div', 'plot ' + c.type)
@@ -823,10 +1383,23 @@ for (const c of shown) {
     plot.append(timeseriesChart(c))
   } else if (c.type === 'stacked') {
     plot.append(stackedChart(c))
+  } else if (c.type === 'indexed') {
+    plot.append(indexedChart(c))
+  } else if (c.type === 'cumulative') {
+    plot.append(cumulativeChart(c))
+  } else if (c.type === 'strip') {
+    plot.append(stripChart(c))
+  } else if (c.type === 'scatter') {
+    plot.append(scatterChart(c))
+  } else if (c.type === 'ledger') {
+    plot.append(ledgerChart(c))
+  } else if (c.type === 'matrix') {
+    plot.append(matrixChart(c))
   } else {
     const items = [...c.items.filter(r => !r.rest).sort((a, b) => b.value - a.value), ...c.items.filter(r => r.rest)]
-    const max = Math.max(...items.map(r => r.value))
-    items.forEach(r => plot.append(barsRow(c, r, max)))
+    const total = items.reduce((a, b) => a + b.value, 0)
+    const max = c.max ?? Math.max(...items.map(r => r.value))
+    items.forEach(r => plot.append(barsRow(c, r, max, total)))
   }
   sec.append(plot)
   if (c.note) sec.append(el('p', 'note', c.note))
