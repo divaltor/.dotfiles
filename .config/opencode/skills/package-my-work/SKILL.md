@@ -1,6 +1,6 @@
 ---
 name: package-my-work
-description: "Package UI and motion work as short, high-res videos for X, newsletters and launch posts. Covers composed explainers rendered frame by frame from HTML, hover reels of live components, click-throughs of one live component with a real macOS cursor, recording pages you screen-record yourself, and adding a touch cursor to a phone recording. Use when asked to make, render, record, re-cut or shorten a video, reel, clip or demo, or to build a page to record from. For a still image or chart of a code change, use presenting-pr-changes instead. Triggers on: video, make me a video, record, recording, recording page, reel, clip, mp4, 4k, render, for X, for twitter, tweet video, demo video, hover reel, cursor, touch cursor, fps, ffmpeg, frames, shorten the video, make it faster, package my work."
+description: "Package UI and motion work as short, high-res videos for X, newsletters and launch posts. Covers composed explainers rendered frame by frame from HTML, hover reels of live components, click-throughs of one live component with a real macOS cursor, recording pages you screen-record yourself, and adding a touch cursor to a phone recording. Use when asked to make, render, record, re-cut or shorten a video, reel, clip or demo, or to build a page to record from. For a still image or chart of a code change, use creating-visuals instead. Triggers on: video, make me a video, record, recording, recording page, reel, clip, mp4, 4k, render, for X, for twitter, tweet video, demo video, hover reel, cursor, touch cursor, fps, ffmpeg, frames, shorten the video, make it faster, package my work."
 ---
 
 # Package My Work
@@ -12,7 +12,7 @@ These videos are watched on a phone in the X timeline: muted, small, and scrolle
 ```
 What is being asked for?
 ├── A still image, screenshot or chart of a code change, PR or measurement
-│   → load presenting-pr-changes; no video. Nothing moves, so motion adds
+│   → load creating-visuals; no video. Nothing moves, so motion adds
 │     length without information.
 ├── A composed explainer: several demos, side-by-side comparisons, easing graphs
 │   → standalone index.html with window.render(t) + scripts/render.cjs        (§7a)
@@ -50,7 +50,7 @@ Never deliver a video you captured in real time: no screen capture, Playwright `
 - **Copy the real thing from source:** the component, graph, durations, curves and colors. Grep the user's codebase for it. When the user says something looks wrong, swap in the source version instead of tweaking yours.
 - **Re-read the source before every render.** Copy and descriptions change between rounds, and the next video has to use the current ones.
 - **Fonts:** use the product's own sans and mono. Copy the `.woff2` files from the codebase next to `index.html` and load them with `@font-face`. Check that `document.fonts` reports them as loaded before rendering.
-  - Work without product fonts (backend, data, infra): IBM Plex Sans and Ioskeley Mono from `~/Library/Fonts`, with the FT palette from presenting-pr-changes §6. Turn mono ligatures off with `font-feature-settings`, or `->` renders as an arrow.
+  - Work without product fonts (backend, data, infra): IBM Plex Sans and Ioskeley Mono from `~/Library/Fonts`, with the FT palette from creating-visuals §6. Turn mono ligatures off with `font-feature-settings`, or `->` renders as an arrow.
 - **On-screen copy:** run `emil-unslop-writing` over every string and `emil-unslop-design` over the frame before the first preview. Leave out PR numbers, ticket keys, branch names and versions; viewers need the change, not its bookkeeping.
 - **Legends:** no box and no border. Use a 14×2px line swatch and an 11px mono label, centered above the graph.
 - **Comparisons:** both sides use the same scale, sit mirrored around the center and trigger on the same frame. Easing comparisons use the same duration on both sides, so only the curve differs.

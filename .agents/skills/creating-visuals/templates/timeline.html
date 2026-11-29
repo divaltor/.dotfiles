@@ -7,18 +7,41 @@
   @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
 
   :root {
-    --bg: oklch(98.2% 0.005 90);
-    --surface: oklch(95.2% 0.005 85);
-    --base-fill: oklch(95.4% 0.004 85);
-    --line: oklch(90.2% 0.006 85);
-    --context: oklch(74% 0.007 85);
-    --muted: oklch(46% 0.008 80);
-    --ink: oklch(20% 0.005 80);
-    --accent: oklch(55% 0.19 256);
-    --worse: oklch(55% 0.2 27);
+    color-scheme: light;
+    --bg: #F3F1EC;
+    --surface: #EDEBE6;
+    --base-fill: #EFEBE2;
+    --line: #D9D7D2;
+    --line-strong: #BFBDB9;
+    --context: #A3A19D;
+    --muted: #6D6C67;
+    --ink: #1F1E1C;
+    --accent: #3A4FD1;
+    --stage-next: #3071A1;
+    --worse: #C23B3B;
+    --success: #5B7457;
+    --warning: #906102;
+    --coral: #B1432C;
     --sans: 'Inter', sans-serif;
     --mono: 'Geist Mono', monospace;
     --lane: 112px;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1F1E1C;
+    --surface: #252420;
+    --base-fill: #2B2A27;
+    --line: #3B3A38;
+    --line-strong: #535250;
+    --context: #6D6C69;
+    --muted: #A3A19F;
+    --ink: #F3F1EC;
+    --accent: #7E9AFF;
+    --stage-next: #6BA8D9;
+    --worse: #F17771;
+    --success: #90AA8D;
+    --warning: #E5B46C;
+    --coral: #EC7E65;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; }
@@ -99,16 +122,37 @@ const DATA = {
   note: 'A new test that closes the generator from another context fails on the old code and passes on the new.',
 }
 
-const ACCENTS = {
-  ft: { accent: 'oklch(57% 0.14 44)', worse: '#990f3d' },
-  peach: { accent: 'oklch(57% 0.14 44)' },
-  purple: { accent: 'oklch(53% 0.18 300)' },
-  crimson: { accent: 'oklch(50% 0.19 18)' },
-  green: { accent: 'oklch(48% 0.12 152)' },
-  teal: { accent: 'oklch(49% 0.10 185)' },
+const params = new URLSearchParams(location.search)
+const theme = (params.get('theme') ?? DATA.theme ?? 'light').toLowerCase()
+if (theme === 'dark') document.documentElement.dataset.theme = 'dark'
+const isDark = theme === 'dark'
+
+const ACCENTS = isDark ? {
+  indigo: { accent: '#7E9AFF', worse: '#F17771' },
+  sky: { accent: '#6BA8D9' },
+  coral: { accent: '#EC7E65' },
+  sage: { accent: '#90AA8D' },
+  amber: { accent: '#E5B46C' },
+  crimson: { accent: '#F17771' },
+  ft: { accent: '#EC7E65', worse: '#F17771' },
+  peach: { accent: '#EC7E65' },
+  purple: { accent: '#A5BBFF' },
+  green: { accent: '#90AA8D' },
+  teal: { accent: '#6BA8D9' },
+} : {
+  indigo: { accent: '#3A4FD1', worse: '#C23B3B' },
+  sky: { accent: '#3071A1' },
+  coral: { accent: '#B1432C' },
+  sage: { accent: '#5B7457' },
+  amber: { accent: '#906102' },
+  crimson: { accent: '#C23B3B' },
+  ft: { accent: '#B1432C', worse: '#912727' },
+  peach: { accent: '#B1432C' },
+  purple: { accent: '#3A4FD1' },
+  green: { accent: '#5B7457' },
+  teal: { accent: '#3071A1' },
 }
 const ACCENT_KEYS = ['accent', 'worse']
-const params = new URLSearchParams(location.search)
 const rawColors = {
   ...(DATA.accent ? { accent: DATA.accent } : {}),
   ...(DATA.colors ?? {}),
