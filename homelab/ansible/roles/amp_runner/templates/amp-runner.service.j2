@@ -2,6 +2,7 @@
 Description=Amp remote runner
 After=network-online.target tailscaled.service
 Wants=network-online.target
+RequiresMountsFor=/workspace
 
 [Service]
 Type=simple

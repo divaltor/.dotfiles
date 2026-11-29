@@ -124,8 +124,9 @@ Hosts not registered in Tailscale cannot be reached by these tasks; use
 ## Opera Amp runner
 
 VM 107 (`opera`) is a Debian 13 runner with 12 host CPU cores, 8 GB RAM, an
-extendable 400 GB disk, and an 8 GB swap file with swappiness 10. Docker Engine
-comes from Docker's official Debian repository and starts at boot. Ansible creates
+extendable 400 GB ext4 root disk, a 200 GB Btrfs `/workspace` disk, and an 8 GB
+swap file with swappiness 10. Docker Engine comes from Docker's official Debian
+repository and starts at boot. Ansible creates
 the unprivileged `amp` account and serves the shared `/workspace` directory from
 one Amp runner. The service uses `/home/amp` for Amp and
 OpenCode state. The account has passwordless `sudo` access and user lingering
@@ -157,8 +158,17 @@ mise run playbook -- playbooks/vm_opera.yml -e opera_ansible_host=<verified-ip>
 Opera has no guest egress firewall, so it can connect directly to the homelab
 LAN, Tailscale nodes, and the internet. Use Tailscale grants for restrictions
 between tailnet nodes; direct LAN/internet traffic does not pass through
-Tailscale policy. Increase `disk[0].size`, apply OpenTofu, and grow the guest
-partition and filesystem when more workspace capacity is needed.
+Tailscale policy.
+
+The ext4 root stays on `scsi0`. `/workspace` is a separate 200 GB Btrfs disk
+(`scsi1`, label `workspace`) so Rift and Twig can use reflinks and subvolume
+snapshots. Ansible formats it only when it holds no filesystem, mounts it by
+label, and refuses to mount over a non-empty `/workspace` directory.
+`amp-runner.service` requires the mount, so the runner never writes to the root
+disk instead. To grow it, increase `disk[1].size`, apply OpenTofu, then run
+`btrfs filesystem resize max /workspace`. Grow the root the same way with
+`disk[0].size`, `growpart`, and `resize2fs`. Replacing the `opera` resource
+deletes both disks, so back up `/workspace` before recreating the VM.
 
 ## Monitoring
 
