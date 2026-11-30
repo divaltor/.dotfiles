@@ -16,7 +16,7 @@
     --context: #A3A19D;
     --muted: #6D6C67;
     --ink: #1F1E1C;
-    --accent: #3A4FD1;
+    --accent: oklch(0.55 0.14 255);
     --stage-next: #3071A1;
     --worse: #C23B3B;
     --success: #5B7457;
@@ -37,7 +37,7 @@
     --context: #6D6C69;
     --muted: #A3A19F;
     --ink: #F3F1EC;
-    --accent: #7E9AFF;
+    --accent: oklch(0.75 0.11 255);
     --stage-next: #6BA8D9;
     --worse: #F17771;
     --success: #90AA8D;
@@ -146,12 +146,12 @@
 // Optional fields on any chart:
 //   kind:       metric glyph above title: 'cpu'|'memory'|'io'|'latency'|'throughput'|'cost'|'cluster' or { icon, label, color }
 //   theme:      'light' (default warm off-white) or 'dark' (Graphite 900); also passable via ?theme=dark
-//   colors:     accent overrides { accent, 'stage-next', worse } via alias ('indigo'|'sky'|'coral'|'sage'|'amber'|'crimson'|'ft') or CSS
+//   colors:     accent overrides { accent, 'stage-next', worse } via alias ('blue'|'sky'|'coral'|'sage'|'amber'|'crimson'|'ft') or CSS
 //   facts:      up to 3 columns [{ label, value, text, color }]
 //   note, method
 const params = new URLSearchParams(location.search)
 const ACCENTS_LIGHT = {
-  indigo: { accent: '#3A4FD1', 'stage-next': '#3071A1', worse: '#C23B3B' },
+  blue: { accent: 'oklch(0.55 0.14 255)' },
   sky: { accent: '#3071A1' },
   coral: { accent: '#B1432C' },
   sage: { accent: '#5B7457' },
@@ -159,12 +159,11 @@ const ACCENTS_LIGHT = {
   crimson: { accent: '#C23B3B' },
   ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
   peach: { accent: '#B1432C' },
-  purple: { accent: '#3A4FD1' },
   green: { accent: '#5B7457' },
   teal: { accent: '#3071A1' },
 }
 const ACCENTS_DARK = {
-  indigo: { accent: '#7E9AFF', 'stage-next': '#6BA8D9', worse: '#F17771' },
+  blue: { accent: 'oklch(0.75 0.11 255)' },
   sky: { accent: '#6BA8D9' },
   coral: { accent: '#EC7E65' },
   sage: { accent: '#90AA8D' },
@@ -172,7 +171,6 @@ const ACCENTS_DARK = {
   crimson: { accent: '#F17771' },
   ft: { accent: '#EC7E65', 'stage-next': '#6BA8D9', worse: '#F17771' },
   peach: { accent: '#EC7E65' },
-  purple: { accent: '#A5BBFF' },
   green: { accent: '#90AA8D' },
   teal: { accent: '#6BA8D9' },
 }
