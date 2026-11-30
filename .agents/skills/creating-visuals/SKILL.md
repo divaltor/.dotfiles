@@ -1,6 +1,6 @@
 ---
 name: creating-visuals
-description: "Creates clean still PNG charts, diagrams, timelines, and block architectures (light Paper 50 or dark Graphite 900) in Inter and Geist Mono. Covers architecture and cloud topologies, codebase module layers, request and state pipelines, before/after PR deltas, indexed growth, cumulative distributions, strip plots, scatter tradeoffs, derivation ledgers, comparison matrices, and async timelines. Use whenever asked to visualize, diagram, chart, illustrate, present, or visually explain architecture, code structure, system behavior, measurements, tradeoffs, or PR changes as an image or card. Not for videos (use package-my-work) or plain-text ASCII (use ascii-diagrams)."
+description: "Creates clean still PNG charts, diagrams, timelines, and block architectures (light warm off-white or dark Graphite 900) in Inter and Geist Mono. Covers architecture and cloud topologies, codebase module layers, request and state pipelines, before/after PR deltas, indexed growth, cumulative distributions, strip plots, scatter tradeoffs, derivation ledgers, comparison matrices, and async timelines. Use whenever asked to visualize, diagram, chart, illustrate, present, or visually explain architecture, code structure, system behavior, measurements, tradeoffs, or PR changes as an image or card. Not for videos (use package-my-work) or plain-text ASCII (use ascii-diagrams)."
 ---
 
 # Creating visuals
@@ -57,7 +57,7 @@ When a reference image is supplied, match its visual construction (outlines, fil
 - **Kind (`kind`, optional):** set `'cpu'`, `'memory'`, `'io'`, `'latency'`, `'throughput'`, `'cost'`, `'cluster'`, or `{ icon, label, color }` to show an unboxed 16px hairline glyph above the title. Omit when no domain category helps.
 - **Title:** the finding with its numbers or rule, at most 14 words (`Cut task pod memory by 29% to 39%`, not `Memory usage`). Every number in the title must appear as a labeled mark.
 - **Subtitle:** one line naming the metric and scope. Add a qualifier only if omitting it would mislead (e.g. sample vs full population, log scale).
-- **Theme (`theme`, optional):** defaults to light (`#F3F1EC` Paper 50 canvas, `#1F1E1C` Graphite 900 ink). Pass `?theme=dark` to `render.sh` or set `theme: 'dark'` in `DATA` for dark (`#1F1E1C` Graphite 900 canvas, `#F3F1EC` Paper 50 ink, `400`-level accents).
+- **Theme (`theme`, optional):** defaults to light (`#FAF9F5` warm off-white canvas, `#1F1E1C` Graphite 900 ink). Pass `?theme=dark` to `render.sh` or set `theme: 'dark'` in `DATA` for dark (`#1F1E1C` Graphite 900 canvas, `#F3F1EC` Paper 50 ink, `400`-level accents).
 - **Marks & Colors (`accent` / `colors`, optional):** default Indigo (`--accent`), Sky (`--stage-next`), Crimson (`--worse`), Sage (`--success`), Amber (`--warning`) need no config. Override accents via `?accent=<alias-or-css>` (and optionally `stage-next`, `worse`) or `DATA.colors`. Built-in theme-aware aliases: `indigo`, `sky`, `coral`, `sage`, `amber`, `crimson`, `ft` (plus `peach`, `purple`, `green`, `teal`); any raw CSS color also works. Never use `--worse` as an arbitrary category.
 - **Bottom text adds only what the marks leave open.** Never repeat the metric, unit, sample size, or a delta the marks already display.
   - `facts` (optional, up to 3 columns `{ label, value, text, color }`): supporting measurements (what stayed unchanged, what it costs). Skip columns without a source; never pad.
@@ -74,8 +74,10 @@ Run this checklist over every string and element before rendering:
 
 ## 5. Check, render, and inspect
 
+Run Python through `uv run`, not raw `python3`. Add dependencies with `--with`, for example `uv run --with pillow python inspect.py`; use `uv run python` for standard-library-only scripts. This keeps image tooling independent of the system Python environment.
+
 1. Copy the template to `.amp/in/artifacts/<topic>/page.html` (ensure `/.amp/in/` is in `.git/info/exclude`), keeping only the entries needed in `DATA`.
-2. Run `python3 <skill>/scripts/check.py .amp/in/artifacts/<topic>/page.html` (e.g. `.agents/skills/creating-visuals/scripts/check.py`) and fix every error.
+2. Run `uv run python <skill>/scripts/check.py .amp/in/artifacts/<topic>/page.html` (e.g. `.agents/skills/creating-visuals/scripts/check.py`) and fix every error.
 3. Run `<skill>/scripts/render.sh .amp/in/artifacts/<topic>/page.html .amp/in/artifacts/<topic>/out/<name>.png`. Pass `?chart=<type|index>` (for `chart.html`), `?diagram=<id|index>` (for `blocks.html`), and/or `&theme=dark` as needed. Never take a DOM element screenshot; it drops canvas padding.
 4. Inspect the rendered PNG visually: margins intact on all four sides, every title number present as a mark, zero label overlap or edge clipping, `->` renders as two characters, and every arrow in diagrams enters its target orthogonally without crossing text.
 5. Embed the PNG in the reply, keep `page.html` beside it, and note how to re-render.
