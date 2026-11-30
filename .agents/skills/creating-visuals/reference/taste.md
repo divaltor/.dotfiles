@@ -15,12 +15,12 @@ Visual rules for a calm still image. Every rule carries its why so it generalize
 
 ## Color and marks
 
-Base palette drawn from the 10-ramp Paper / Stone / Slate / Graphite / Indigo / Sky / Coral / Amber / Sage / Crimson system.
+Base palette drawn from the Paper / Stone / Slate / Graphite / Blue / Sky / Coral / Amber / Sage / Crimson system.
 
 - **Light theme (default): warm off-white canvas (`#FAF9F5`).** Lighter than Paper 50 without becoming pure white, while keeping ink (`#1F1E1C`, 15.81:1) and accents sharp.
-- **Dark theme (`?theme=dark` or `DATA.theme = 'dark'`): Graphite 900 canvas (`#1F1E1C`).** Uses `400`-level accents (`#7E9AFF`, `#6BA8D9`, `#EC7E65`, `#90AA8D`, `#F17771`) so strokes and text stay readable (>6.4:1) without neon glare. Icon tiles stay white (`#FFFFFF`) so brand marks keep their real colors.
-- **AA-checked accent ramps.** On light `#FAF9F5`, all text-bearing semantic accents use their `600` shades (`Indigo 600` 6.19:1, `Sky 600` 4.98:1, `Crimson 600` 5.01:1, `Sage 600` 4.88:1, `Coral 600` 5.37:1, `Amber 600` 5.12:1). Reserve `400`/`500` shades for fills, strokes, or dark mode.
-- **One hue, one meaning.** `--accent` (Indigo) carries the primary claim; `--stage-next` (Sky) marks a second measured stage; `--success` (Sage) marks healthy/pass states in flows; `--warning` (Amber) marks caution/retry; `--worse` (Crimson) is strictly for regressions or broken states.
+- **Dark theme (`?theme=dark` or `DATA.theme = 'dark'`): Graphite 900 canvas (`#1F1E1C`).** Uses pastel Blue (`oklch(0.75 0.11 255)`, 7.50:1) and `400`-level semantic accents (`#6BA8D9`, `#EC7E65`, `#90AA8D`, `#F17771`) so strokes and text stay readable (>6.4:1) without neon glare. Icon tiles stay white (`#FFFFFF`) so brand marks keep their real colors.
+- **AA-checked accent ramps.** On light `#FAF9F5`, soft Blue (`oklch(0.55 0.14 255)`) clears 4.64:1; the other text-bearing accents use their `600` shades (`Sky 600` 4.98:1, `Crimson 600` 5.01:1, `Sage 600` 4.88:1, `Coral 600` 5.37:1, `Amber 600` 5.12:1). Keep the light Blue at this lightness for readable labels; pastel fills come from tinting it against the canvas.
+- **One hue, one meaning.** `--accent` (soft Blue) carries the primary claim; `--stage-next` (Sky) marks a second measured stage; `--success` (Sage) marks healthy/pass states in flows; `--warning` (Amber) marks caution/retry; `--worse` (Crimson) is strictly for regressions or broken states.
 - **Grounded baselines, light-tinted claims.** Baseline (`before`) bars fill with `--base-fill` (`#EFEBE2` light / `#2B2A27` dark) and a `1.25px` `0.4`-opacity ink outline; changed bars use a `1.5px` stroke and `9%` tint. Every bar uses a `4px` corner radius.
   Why: hollow transparent baselines read unfinished on the warm off-white canvas, while solid fills overpower direct value labels and hide projection guides.
 - **Hatch only removed or broken spans at 1:1 pixels.** Never hatch rankings or healthy runs.
@@ -45,7 +45,7 @@ Base palette drawn from the 10-ramp Paper / Stone / Slate / Graphite / Indigo / 
 | `--context` | `#A3A19D` (`paper-400`) | `#6D6C69` (`graphite-600`) | Secondary marks and quiet traces |
 | `--muted` | `#6D6C67` (`paper-600`) | `#A3A19F` (`graphite-400`) | Subtitles, ticks, notes, metric labels |
 | `--ink` | `#1F1E1C` (`graphite-900`) | `#F3F1EC` (`paper-50`) | Titles, primary labels, values |
-| `--accent` | `#3A4FD1` (`indigo-600`) | `#7E9AFF` (`indigo-400`) | Primary result or main flow |
+| `--accent` | `oklch(0.55 0.14 255)` (soft Blue, ≈ `#3072C1`) | `oklch(0.75 0.11 255)` (pastel Blue, ≈ `#7EB1F3`) | Primary result or main flow |
 | `--stage-next` | `#3071A1` (`sky-600`) | `#6BA8D9` (`sky-400`) | Second measured stage or secondary flow |
 | `--worse` | `#C23B3B` (`crimson-600`) | `#F17771` (`crimson-400`) | Regression, error, or broken state only |
 | `--success` | `#5B7457` (`sage-600`) | `#90AA8D` (`sage-400`) | Healthy/passing path in block diagrams |
@@ -57,4 +57,4 @@ Base palette drawn from the 10-ramp Paper / Stone / Slate / Graphite / Indigo / 
 
 Keep the warm off-white (light) and Graphite 900 (dark) bases locked; swap theme with `?theme=dark` (or `DATA.theme = 'dark'`) and optionally swap accent tokens via `?accent=<alias-or-css>` or `DATA.colors`:
 
-- **Built-in theme-aware aliases:** `indigo` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `ft` (coral + sky + deep crimson), plus legacy `peach`, `purple`, `green`, `teal`. Any raw CSS color also works directly.
+- **Built-in theme-aware aliases:** `blue` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `ft` (coral + sky + deep crimson), plus legacy `peach`, `green`, `teal`. Any raw CSS color also works directly.

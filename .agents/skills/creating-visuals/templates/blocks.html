@@ -17,7 +17,7 @@
     --context: #A3A19D;
     --muted: #6D6C67;
     --ink: #1F1E1C;
-    --accent: #3A4FD1;
+    --accent: oklch(0.55 0.14 255);
     --stage-next: #3071A1;
     --worse: #C23B3B;
     --success: #5B7457;
@@ -41,7 +41,7 @@
     --context: #6D6C69;
     --muted: #A3A19F;
     --ink: #F3F1EC;
-    --accent: #7E9AFF;
+    --accent: oklch(0.75 0.11 255);
     --stage-next: #6BA8D9;
     --worse: #F17771;
     --success: #90AA8D;
@@ -330,7 +330,7 @@
 const params = new URLSearchParams(location.search)
 
 const ACCENTS_LIGHT = {
-  indigo: { accent: '#3A4FD1', 'stage-next': '#3071A1', worse: '#C23B3B' },
+  blue: { accent: 'oklch(0.55 0.14 255)' },
   sky: { accent: '#3071A1' },
   coral: { accent: '#B1432C' },
   sage: { accent: '#5B7457' },
@@ -339,7 +339,7 @@ const ACCENTS_LIGHT = {
   ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
 }
 const ACCENTS_DARK = {
-  indigo: { accent: '#7E9AFF', 'stage-next': '#6BA8D9', worse: '#F17771' },
+  blue: { accent: 'oklch(0.75 0.11 255)' },
   sky: { accent: '#6BA8D9' },
   coral: { accent: '#EC7E65' },
   sage: { accent: '#90AA8D' },
