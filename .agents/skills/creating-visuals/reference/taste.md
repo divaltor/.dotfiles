@@ -17,12 +17,12 @@ Visual rules for a calm still image. Every rule carries its why so it generalize
 
 Base palette drawn from the 10-ramp Paper / Stone / Slate / Graphite / Indigo / Sky / Coral / Amber / Sage / Crimson system.
 
-- **Light theme (default): warm Paper 50 canvas (`#F3F1EC`).** Richer and calmer than sterile white while keeping ink (`#1F1E1C`, 14.76:1) and accents sharp.
+- **Light theme (default): warm off-white canvas (`#FAF9F5`).** Lighter than Paper 50 without becoming pure white, while keeping ink (`#1F1E1C`, 15.81:1) and accents sharp.
 - **Dark theme (`?theme=dark` or `DATA.theme = 'dark'`): Graphite 900 canvas (`#1F1E1C`).** Uses `400`-level accents (`#7E9AFF`, `#6BA8D9`, `#EC7E65`, `#90AA8D`, `#F17771`) so strokes and text stay readable (>6.4:1) without neon glare. Icon tiles stay white (`#FFFFFF`) so brand marks keep their real colors.
-- **AA-checked accent ramps.** On light `#F3F1EC`, all text-bearing semantic accents use their `600` shades (`Indigo 600` 5.78:1, `Sky 600` 4.65:1, `Crimson 600` 4.67:1, `Sage 600` 4.56:1, `Coral 600` 5.02:1, `Amber 600` 4.77:1). Reserve `400`/`500` shades for fills, strokes, or dark mode.
+- **AA-checked accent ramps.** On light `#FAF9F5`, all text-bearing semantic accents use their `600` shades (`Indigo 600` 6.19:1, `Sky 600` 4.98:1, `Crimson 600` 5.01:1, `Sage 600` 4.88:1, `Coral 600` 5.37:1, `Amber 600` 5.12:1). Reserve `400`/`500` shades for fills, strokes, or dark mode.
 - **One hue, one meaning.** `--accent` (Indigo) carries the primary claim; `--stage-next` (Sky) marks a second measured stage; `--success` (Sage) marks healthy/pass states in flows; `--warning` (Amber) marks caution/retry; `--worse` (Crimson) is strictly for regressions or broken states.
 - **Grounded baselines, light-tinted claims.** Baseline (`before`) bars fill with `--base-fill` (`#EFEBE2` light / `#2B2A27` dark) and a `1.25px` `0.4`-opacity ink outline; changed bars use a `1.5px` stroke and `9%` tint. Every bar uses a `4px` corner radius.
-  Why: hollow transparent baselines read unfinished on Paper 50, while solid fills overpower direct value labels and hide projection guides.
+  Why: hollow transparent baselines read unfinished on the warm off-white canvas, while solid fills overpower direct value labels and hide projection guides.
 - **Hatch only removed or broken spans at 1:1 pixels.** Never hatch rankings or healthy runs.
   Why: hatching isolates vacated work or broken intervals without introducing another hue.
 
@@ -35,9 +35,9 @@ Base palette drawn from the 10-ramp Paper / Stone / Slate / Graphite / Indigo / 
 
 ## Tokens
 
-| Token | Light (`Paper 50`) | Dark (`Graphite 900`) | Use |
+| Token | Light (warm off-white) | Dark (`Graphite 900`) | Use |
 | --- | --- | --- | --- |
-| `--bg` | `#F3F1EC` (`paper-50`) | `#1F1E1C` (`graphite-900`) | Canvas |
+| `--bg` | `#FAF9F5` (warm off-white) | `#1F1E1C` (`graphite-900`) | Canvas |
 | `--surface` | `#EDEBE6` (`paper-100`) | `#252420` (`paper-900`) | Code lines, module cards, nested groups |
 | `--base-fill` | `#EFEBE2` (`stone-100`) | `#2B2A27` | Baseline (`before`) bars, quiet envelopes |
 | `--line` | `#D9D7D2` (`paper-200`) | `#3B3A38` (`graphite-800`) | Gridlines and hairline dividers |
@@ -55,6 +55,6 @@ Base palette drawn from the 10-ramp Paper / Stone / Slate / Graphite / Indigo / 
 
 ### Theme and accent overrides (`?theme=`, `?accent=`, or `DATA.colors`)
 
-Keep the Paper 50 (light) and Graphite 900 (dark) bases locked; swap theme with `?theme=dark` (or `DATA.theme = 'dark'`) and optionally swap accent tokens via `?accent=<alias-or-css>` or `DATA.colors`:
+Keep the warm off-white (light) and Graphite 900 (dark) bases locked; swap theme with `?theme=dark` (or `DATA.theme = 'dark'`) and optionally swap accent tokens via `?accent=<alias-or-css>` or `DATA.colors`:
 
 - **Built-in theme-aware aliases:** `indigo` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `ft` (coral + sky + deep crimson), plus legacy `peach`, `purple`, `green`, `teal`. Any raw CSS color also works directly.
