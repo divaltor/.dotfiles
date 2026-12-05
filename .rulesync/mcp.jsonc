@@ -5,7 +5,7 @@
       "command": "1password-mcp"
     },
     "browse": {
-      "command": "/Users/divaltor/.local/bin/browse",
+      "command": "browse",
       "args": ["mcp"]
     }
   },
@@ -21,9 +21,8 @@
   "opencode": {
     "mcpServers": {
       "browse": {
-        "command": "/Users/divaltor/.local/bin/browse",
+        "command": "browse",
         "args": ["mcp"],
-        "cwd": "/Users/divaltor",
         "pool": true,
         "env": {"OPENCODE_BROWSER_RUNTIME": "auto-update"}
       },
