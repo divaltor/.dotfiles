@@ -1,0 +1,11 @@
+{
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
+  "global": true,
+  "targets": {
+    "claudecode": ["rules", "skills", "mcp"],
+    "opencode": ["rules", "skills", "mcp"],
+    "antigravity-cli": ["rules", "skills", "mcp"],
+    "amp": ["skills", "mcp"]
+  },
+  "delete": false
+}

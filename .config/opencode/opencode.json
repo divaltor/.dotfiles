@@ -77,6 +77,24 @@
           "Authorization": "Bearer {env:GITHUB_TOKEN}",
           "X-MCP-Toolsets": "repos,pull_requests,issues,actions"
         }
+      },
+      "browse": {
+        "pool": true,
+        "type": "local",
+        "command": [
+          "/Users/divaltor/.local/bin/browse",
+          "mcp"
+        ],
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        },
+        "cwd": "/Users/divaltor"
+      },
+      "1password": {
+        "type": "local",
+        "command": [
+          "1password-mcp"
+        ]
       }
     }
   },

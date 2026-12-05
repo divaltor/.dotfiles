@@ -1,6 +1,7 @@
 [tools]
 ansible-core = "latest"
 opentofu = "latest"
+"npm:rulesync" = "43.20.0"
 
 [tasks.tofu]
 description = "Run OpenTofu in homelab/tofu through 1Password"
@@ -84,3 +85,16 @@ run = "mise run playbook:tailscale -- playbooks/site.yml"
 description = "Mirror .agents/skills into the Amp user skills repository (pass --dry-run to preview)"
 raw_args = true
 run = "scripts/sync-amp-skills.py"
+
+[tasks."agents:sync"]
+description = "Generate personal rules, skills, and MCP configuration for all four clients"
+raw_args = true
+run = 'rulesync generate --global --input-roots .rulesync "$HOME/.agents" .rulesync.local'
+
+[tasks."agents:check"]
+description = "Check personal agent configuration for drift without writing"
+run = 'mise run agents:sync -- --check'
+
+[tasks."agents:export-amp"]
+description = "Render Amp account instructions for publishing through Amp settings"
+run = 'HOME_DIR="$PWD/.amp/in/amp-guidance" rulesync generate --global --targets amp --features rules --input-roots .rulesync "$HOME/.agents" .rulesync.local'

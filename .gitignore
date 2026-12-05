@@ -1,2 +1,6 @@
 # Never track package artifacts
 node_modules
+/.rulesync.local/
+/rulesync.local.jsonc
+# Rulesync writes through the existing OpenCode skills directory symlink.
+/.config/opencode/skills/*
