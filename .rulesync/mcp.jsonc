@@ -1,0 +1,52 @@
+{
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/mcp-schema.json",
+  "mcpServers": {
+    "1password": {
+      "command": "1password-mcp"
+    },
+    "browse": {
+      "command": "/Users/divaltor/.local/bin/browse",
+      "args": ["mcp"]
+    }
+  },
+  "claudecode": {
+    "mcpServers": {
+      "browse": null,
+      "context7": {
+        "type": "sse",
+        "url": "https://mcp.context7.com/sse"
+      }
+    }
+  },
+  "opencode": {
+    "mcpServers": {
+      "browse": {
+        "command": "/Users/divaltor/.local/bin/browse",
+        "args": ["mcp"],
+        "cwd": "/Users/divaltor",
+        "pool": true,
+        "env": {"OPENCODE_BROWSER_RUNTIME": "auto-update"}
+      },
+      "grafana": {
+        "command": "uvx",
+        "args": ["mcp-grafana@latest", "--loki-guardrail-mode=enforce"],
+        "disabled": true,
+        "env": {
+          "GRAFANA_URL": "https://monitoring.divaltor.dev",
+          "GRAFANA_API_KEY": "${GRAFANA_API_KEY}"
+        }
+      },
+      "atlassian": {"type": "http", "url": "https://mcp.atlassian.com/v2/mcp"},
+      "slack": {"type": "http", "url": "https://mcp.slack.com/mcp", "disabled": true},
+      "github": {
+        "type": "http",
+        "url": "https://api.githubcopilot.com/mcp/readonly",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer ${GITHUB_TOKEN}",
+          "X-MCP-Toolsets": "repos,pull_requests,issues,actions"
+        }
+      }
+    }
+  }
+}

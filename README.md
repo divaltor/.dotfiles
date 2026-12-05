@@ -1,22 +1,22 @@
-## Installation
+## Setup
 
-1. Clone the repository `git clone <git@github.com>:Divaltor/.dotfiles.git $HOME/.dotfiles`
+Clone into `~/.dotfiles`, run `stow --adapt .`, then `mise install npm:rulesync` (Node.js 22.22+).
 
-1. `stow --adapt .`
+## Agent configuration
 
-Might need to copy `opencode` folder (`tools` especially) manually because it can't handle symlinks yet
+Edit sources, not generated client files:
 
-## Agent skills
+- Rules: `.rulesync/rules/` (Amp account instructions stay separate).
+- Skills: `.agents/skills/`; private skills: `~/.agents/skills/`.
+- MCP: `.rulesync/mcp.jsonc`. `mcpServers` shares servers with all clients; `<target>.mcpServers` adds overrides (`null` excludes a server).
+- Private overrides: `.rulesync.local/` (ignored by Git).
 
-All skills live in `.agents/skills/<name>/`, and the directory name must equal the `name:` in `SKILL.md`. `stow` links them into `~/.agents/skills`, which Amp and OpenCode both read. Private skills (the `emil-*` set) are real directories in `~/.agents/skills` that are never committed here.
-
-`mise run skills:sync` mirrors them into the Amp User Skills repository, which is overwritten and must never be edited by hand. Use `-- --dry-run` to preview. It stops with an error on anything Amp rejects: a name that differs from the directory, a description over 1024 characters, invalid YAML or a binary file.
-
-A skill that must stay on this laptop (FT-specific, or bundling a binary) is marked in its frontmatter:
-
-```yaml
-metadata:
-  scope: local
+```bash
+mise run agents:sync -- --dry-run  # Preview
+mise run agents:sync              # Apply to all four local clients
+mise run agents:check             # Detect drift
 ```
 
-Skills that exist only in the Amp repository are left alone. `interface-design` stays in `.config/opencode/skills` because it has no frontmatter.
+Restart clients after syncing. MCP maps are replaced, so add servers to the source first. Skill deletion is manual; never sync home with `--delete`.
+
+`mise run skills:sync` separately **pushes** tracked skills to Amp cloud; `metadata.scope: local` excludes a skill. Normal `agents:sync` never publishes or changes logins/subscriptions.

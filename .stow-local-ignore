@@ -7,6 +7,10 @@
 ^mise\.toml$
 ^homelab$
 ^scripts$
+^rulesync\.jsonc$
+^rulesync\.local\.jsonc$
+^\.rulesync$
+^\.rulesync\.local$
 
 # Stow control file
 ^\.stow-local-ignore$
