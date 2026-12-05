@@ -46,6 +46,7 @@ zoxide = "latest"
 "github:fish-shell/fish-shell" = { version = "latest", asset_pattern = "fish-*.app.zip", strip_components = 1, bin_path = "Contents/Resources/base/usr/local/bin" }
 uv = "latest"
 antigravity-cli = "latest"
+claude = "latest"
 
 # Only available as Homebrew bottles; mise installs them without the brew CLI
 [bootstrap.packages]

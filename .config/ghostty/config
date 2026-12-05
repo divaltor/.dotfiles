@@ -1,6 +1,6 @@
 font-size = 15
 font-family = "OpenMono Nerd"
-font-style = "Semi-Condensed"
+# font-style = "Semi-Condensed"
 font-thicken = true
 # adjust-cell-height = 5%
 adjust-cell-width = -5%
