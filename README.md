@@ -9,6 +9,7 @@ Edit sources, not generated client files:
 - Rules: `.rulesync/rules/` (Amp account instructions stay separate).
 - Skills: `.agents/skills/`; private skills: `~/.agents/skills/`.
 - MCP: `.rulesync/mcp.jsonc`. `mcpServers` shares servers with all clients; `<target>.mcpServers` adds overrides (`null` excludes a server).
+- OpenCode-only settings: `.config/opencode/opencode.json`; MCP generates separately into untracked `~/.config/opencode/opencode.jsonc`.
 - Private overrides: `.rulesync.local/` (ignored by Git).
 
 ```bash
