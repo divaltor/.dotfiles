@@ -1,9 +1,9 @@
 font-size = 15
-font-family = "OpenMono Nerd"
-# font-style = "Semi-Condensed"
+font-family = "Ioskeley Mono Term"
+font-style = "Semi-Condensed"
 font-thicken = true
 # adjust-cell-height = 5%
-adjust-cell-width = -5%
+# adjust-cell-width = -5%
 
 theme = dark:Rose Pine,light:Rose Pine Dawn
 cursor-style = block
