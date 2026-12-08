@@ -319,6 +319,8 @@
 //   tile:    60x60 icon tile + centered name + mono role. `tileStyle`: 'light'|'dark'|'tinted'|'surface'|'bare'
 //   module:  code/service card with optional `items` mono member list. `hi: true` accents border + title.
 //   node:    compact pipeline/state box (`style`: 'solid'|'dashed'|'double', `hi: true`)
+//   module and node take `cy` (vertical center) instead of `y`: their height is only known after fonts
+//   load, so give blocks joined by a horizontal edge the same `cy` to keep the edge on both centers.
 //   callout: floating mono annotation (`dashed: true` optional)
 // Groups:
 //   auto-sized from `contains: ['nodeOrChildGroupId', ...]` (resolved bottom-up) OR explicit `{ x, y, w, h }`.
@@ -720,6 +722,9 @@ function renderDiagram(d) {
     const tileOf = new Map()
 
     for (const [id, { spec, el: nel }] of nodeEls) {
+      if (spec.cy != null && (spec.kind === 'module' || spec.kind === 'node' || spec.kind == null)) {
+        nel.style.top = spec.cy - nel.offsetHeight / 2 + 'px'
+      }
       const r = nel.getBoundingClientRect()
       boxOf.set(id, { x: r.left - cRect.left, y: r.top - cRect.top, w: r.width, h: r.height })
       if (spec.kind === 'tile') {

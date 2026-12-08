@@ -65,6 +65,7 @@ Use when explaining system topologies, cloud infra, codebase module layers, stat
 
 - **A `tile` node is its tile plus its text below.** Horizontal edges connect tile mid-height (`tileTop + 30`); vertical edges connect **node box bottom to tile top** so arrows never cross label text.
 - **Nested groups auto-size from `contains`.** List child node and child group IDs in `contains`; `blocks.html` computes symmetric padding and 44px top headroom for the unbroken top-left group label. Nest at most 2 levels deep.
+- **Center connected cards with `cy`, not `y`.** `module` and `node` heights depend on fonts and item counts, so a guessed `y` leaves a horizontal edge between two cards off both centers. Give cards joined by a horizontal edge the same `cy`; `blocks.html` sets their tops after measuring them.
 - **Orthogonal routing only.** Use `route: 'auto' | 'straight' | 'hv' | 'vh' | 'hvh' | 'vhv'` with optional `via` corridor coordinates so elbows route through open bands between rows/columns, never across node boxes.
 - **Edge semantics:** `accent` solid = primary request/data flow; `neutral` solid = internal/secondary connection; `dashed` = async, deploy, retry, or dev-time edge; `success` / `warning` / `worse` = explicit outcome branches.
 - **Dual theme & grid:** set `grid: 'lines'` (24px engineering paper), `'dots'`, or `false`; toggle dark mode with `theme: 'dark'` or `?theme=dark`. Tiles stay white in dark mode so brand marks keep their real colors.
