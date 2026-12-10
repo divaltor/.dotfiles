@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('file://{{FONTS}}/Inter.ttf'); }
+  @font-face { font-family: 'Geist'; font-weight: 100 900; src: url('file://{{FONTS}}/Geist.ttf'); }
   @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
 
   :root {
@@ -22,7 +22,7 @@
     --success: #5B7457;
     --warning: #906102;
     --coral: #B1432C;
-    --sans: 'Inter', sans-serif;
+    --sans: 'Geist', sans-serif;
     --mono: 'Geist Mono', monospace;
     --lane: 112px;
   }
@@ -77,7 +77,7 @@
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12">
-  <defs><pattern id="timeline-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="var(--worse)" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
+  <defs><pattern id="timeline-hatch" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1.15" fill="var(--worse)" fill-opacity="0.28"/></pattern></defs>
 </svg>
 <main id="page"></main>
 
@@ -242,7 +242,7 @@ function layout() {
 }
 
 document.fonts.ready.then(() => {
-  document.body.dataset.fonts = document.fonts.check('16px "Inter"') && document.fonts.check('16px "Geist Mono"')
+  document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
   try { layout() } catch (e) { document.body.dataset.error = e.message; throw e }
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })

@@ -115,12 +115,22 @@ def check_svg(svg_text: str, idx: int) -> tuple[list[str], list[str]]:
                 )
             if 90 < turn % 360 < 270:
                 errors.append(f"SVG #{idx}: text {shown} is rotated {turn:g} deg (upside down)")
-            if styles.get("text-transform") == "uppercase" or (
-                re.search(r"\b[A-Z]{4,}\b", label)
-                and label.upper() == label
-                and not re.fullmatch(r"[A-Z0-9_.\-/ ]+", label)
+            font_family = styles.get("font-family", node.get("font-family") or "")
+            is_mono_tag = (
+                "mono" in cls.split()
+                or "tag" in cls.split()
+                or "--mono" in font_family
+                or "Geist Mono" in font_family
+            )
+            if not is_mono_tag and (
+                styles.get("text-transform") == "uppercase"
+                or (
+                    re.search(r"\b[A-Z]{4,}\b", label)
+                    and label.upper() == label
+                    and not re.fullmatch(r"[A-Z0-9_.\-/ ]+", label)
+                )
             ):
-                warnings.append(f"SVG #{idx}: text {shown} looks all-caps; prefer sentence case")
+                warnings.append(f"SVG #{idx}: text {shown} looks all-caps; prefer sentence case (mono rail/region tags exempt)")
 
         for child in node:
             walk(child, stroke, turn)
