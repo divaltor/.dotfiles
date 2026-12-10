@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('file://{{FONTS}}/Inter.ttf'); }
+  @font-face { font-family: 'Geist'; font-weight: 100 900; src: url('file://{{FONTS}}/Geist.ttf'); }
   @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
 
   :root {
@@ -12,17 +12,19 @@
     --surface: #EDEBE6;
     --base-fill: #EFEBE2;
     --line: #D9D7D2;
+    --line-subtle: #E7E5DF;
     --line-strong: #BFBDB9;
-    --context: #A3A19D;
+    --context: #8A8882;
     --muted: #6D6C67;
     --ink: #1F1E1C;
+    --dot-rgb: 31 30 28;
     --accent: oklch(0.55 0.14 255);
     --stage-next: #3071A1;
     --worse: #C23B3B;
     --success: #5B7457;
     --warning: #906102;
     --coral: #B1432C;
-    --sans: 'Inter', sans-serif;
+    --sans: 'Geist', sans-serif;
     --mono: 'Geist Mono', monospace;
     --label: 240px;
     --end: 160px;
@@ -33,10 +35,12 @@
     --surface: #252420;
     --base-fill: #2B2A27;
     --line: #3B3A38;
+    --line-subtle: #2D2C29;
     --line-strong: #535250;
-    --context: #6D6C69;
+    --context: #7D7B77;
     --muted: #A3A19F;
     --ink: #F3F1EC;
+    --dot-rgb: 243 241 236;
     --accent: oklch(0.75 0.11 255);
     --stage-next: #6BA8D9;
     --worse: #F17771;
@@ -46,16 +50,22 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; }
-  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 58px 72px 54px; }
-  code, .id { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 50px 72px 50px; }
+  code, .id, .mono { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; font-variant-numeric: tabular-nums; }
 
   .chart + .chart { margin-top: 80px; padding-top: 64px; border-top: 1px solid var(--line); }
-  .kind { display: inline-flex; align-items: center; gap: 8px; font: 500 14.5px/1 var(--sans); color: var(--muted); margin-bottom: 14px; }
-  .kind svg { display: block; color: var(--accent); flex: none; }
-  h1 { font: 600 34px/1.15 var(--sans); letter-spacing: -0.022em; text-wrap: balance; }
-  .sub { font: 400 19px/1.45 var(--sans); letter-spacing: -0.011em; color: var(--muted); margin-top: 8px; text-wrap: pretty; }
+  .fig-rail { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 13px; margin-bottom: 26px; border-bottom: 1px solid var(--line); font: 400 11.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; font-variant-numeric: tabular-nums; }
+  .fig-rail-left { display: inline-flex; align-items: baseline; gap: 8px; }
+  .fig-rail-num { color: var(--accent); font-weight: 500; white-space: nowrap; }
+  .fig-rail-metric { color: var(--accent); font-weight: 500; white-space: nowrap; }
+  .fig-rail-metric.quiet { color: var(--muted); font-weight: 400; }
+  .fig-footer { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line-subtle); }
+  h1, .fig-title { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; max-width: 56ch; }
+  .sub, .fig-caption { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
+  .fig-caption strong { font-weight: 500; color: var(--ink); }
 
-  .plot { position: relative; margin-top: 40px; font-variant-numeric: tabular-nums; }
+  .plot { position: relative; font-variant-numeric: tabular-nums; }
+  .plot svg :is(path, line, circle, rect) { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
   .row { display: grid; grid-template-columns: var(--label) 1fr var(--end); align-items: center; height: 48px; position: relative; }
   .row .name { font: 400 17px/1.2 var(--sans); color: var(--muted); padding-right: 16px; }
   .row .name .id { color: var(--ink); }
@@ -130,24 +140,28 @@
 <script>
 // Edit only DATA unless the layout breaks. Open with ?chart=<type|index>&theme=<light|dark>&accent=<alias|css>.
 // Types:
-//   reduction:  horizontal before/after bars with hatched reduction span (zero-based)
+//   curve:      comparative smooth monotone curves with stippled floor, 6.5% gap band, and peak drop-line
+//   reduction:  full-width before/after bars with stippled vacated span and Shared-Line Span-Above numbers
 //   stacked:    additive parts of a total, before and after (orientation: 'horizontal' default or 'vertical')
-//   grouped:    horizontal 3+ successive stages, each hatched back to baseline
+//   grouped:    horizontal 3+ successive stages, each stippled back to baseline
 //   columns:    vertical 3+ successive stages (same data shape as grouped; alternative to horizontal bars)
-//   waterfall:  step-by-step attribution from baseline through savings/regressions to final value
+//   waterfall:  step-by-step attribution from stippled baseline through dashed savings/regressions to final value
 //   timeseries: 1 or 2 synchronized line traces with event rules, bands, target rules, partial tail, and optional envelope
 //   indexed:    multi-series growth lines indexed to 1x baseline with dashed 1x rule and collision-free end labels
-//   cumulative: cumulative share curve (0-100%) on linear or log X axis with threshold rules and crossing callouts
+//   cumulative: smooth monotone CDF (0-100%) on linear or log X axis with stippled baseline, shaded band, and threshold rings
 //   strip:      individual run dots (<30 samples) with median ticks and optional before/after shift bracket
-//   scatter:    two-variable tradeoff plot with direct point labels, optional target rules, and before->after vectors
+//   scatter:    two-variable tradeoff plot with stippled budget zone, hollow rings, and dashed improvement vectors
 //   bars:       horizontal ranking or counts, sorted descending; supports `highlight`, `share: true`, `rest: true`
 //   ledger:     derivation / cost / budget ledger (1 column or side-by-side before/after columns)
 //   matrix:     comparison matrix of <=4 options across differing attributes, accent on winning cells
 // Optional fields on any chart:
-//   kind:       metric glyph above title: 'cpu'|'memory'|'io'|'latency'|'throughput'|'cost'|'cluster' or { icon, label, color }
+//   fig:        figure number on top rail (defaults to 'FIG. 01' .. 'FIG. NN')
+//   rail:       concise uppercase topic on top rail (defaults to kind label or chart type)
+//   railMetric: optional right-aligned headline stat on top rail (omit when marks already show it)
+//   lead:       optional bold sentence opener for the bottom caption (e.g. 'Illustrative, not measured.')
 //   theme:      'light' (default warm off-white) or 'dark' (Graphite 900); also passable via ?theme=dark
-//   colors:     accent overrides { accent, 'stage-next', worse } via alias ('blue'|'sky'|'coral'|'sage'|'amber'|'crimson'|'ft') or CSS
-//   facts:      up to 3 columns [{ label, value, text, color }]
+//   accent / colors: accent overrides via alias ('blue'|'sky'|'coral'|'sage'|'amber'|'crimson'|'ft'|'mono') or CSS
+//   facts:      optional up to 3 columns [{ label, value, text, color }] when marks leave supporting facts open
 //   note, method
 const params = new URLSearchParams(location.search)
 const ACCENTS_LIGHT = {
@@ -158,6 +172,7 @@ const ACCENTS_LIGHT = {
   amber: { accent: '#906102' },
   crimson: { accent: '#C23B3B' },
   ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
+  mono: { accent: '#1F1E1C' },
   peach: { accent: '#B1432C' },
   green: { accent: '#5B7457' },
   teal: { accent: '#3071A1' },
@@ -170,15 +185,41 @@ const ACCENTS_DARK = {
   amber: { accent: '#E5B46C' },
   crimson: { accent: '#F17771' },
   ft: { accent: '#EC7E65', 'stage-next': '#6BA8D9', worse: '#F17771' },
+  mono: { accent: '#F3F1EC' },
   peach: { accent: '#EC7E65' },
   green: { accent: '#90AA8D' },
   teal: { accent: '#6BA8D9' },
 }
 const DATA = [
   {
+    type: 'curve',
+    fig: 'FIG. 01',
+    rail: 'HOW MODELS ABSORB THE HARNESS',
+    title: 'How models absorb the harness',
+    lead: 'Illustrative, not measured.',
+    note: 'The lift from the harness peaks around agent loops, then shrinks as each trick gets trained into the weights: twenty points at Gen 1, four at Gen 6.',
+    domain: [0, 100], ticks: [0, 50, 100], unit: '%',
+    axisLabel: 'Model generation \u2192',
+    upper: { name: 'Model + harness' },
+    lower: { name: 'Model alone' },
+    bandLabel: 'harness value-add',
+    floorLabel: 'Absorbed into weights',
+    peak: { index: 2, label: 'Peak harness leverage', unit: 'pts' },
+    points: [
+      { code: 'GEN 1', label: 'Prompting', lower: 15, upper: 35 },
+      { code: 'GEN 2', label: 'RAG & chains', lower: 20, upper: 56 },
+      { code: 'GEN 3', label: 'Agent loops', lower: 30, upper: 77 },
+      { code: 'GEN 4', label: 'Native tools', lower: 50, upper: 89 },
+      { code: 'GEN 5', label: 'Reasoning', lower: 76, upper: 94 },
+      { code: 'GEN 6', label: 'Self-verifying', lower: 93, upper: 97 },
+    ],
+  },
+  {
     type: 'reduction',
-    kind: 'memory',
+    fig: 'FIG. 02',
+    rail: 'TASK PROCESS RSS \u00b7 PARSE TIME',
     title: 'Deferring imports cut sampled task-process RSS by 32%',
+    lead: 'Measured in worker pods.',
     sub: 'Task process RSS after parsing the DAG file in a worker pod',
     unit: 'MB', domain: [0, 450], ticks: [0, 150, 300, 450],
     rows: [
@@ -187,7 +228,7 @@ const DATA = [
       { name: 'events_cdc', id: true, before: 340, after: 206 },
       { name: 'test_node_selector', id: true, before: 361, after: 263 },
     ],
-    note: 'The sample uses one parse per file; named DAGs use medians of five runs. Measurements cover parsing, not task execution.',
+    note: 'The sample uses one parse per file; named DAGs use medians of five runs. Stippled spans mark memory vacated before task execution.',
   },
   {
     type: 'stacked',
@@ -399,13 +440,13 @@ const DATA = [
     yAxis: { label: 'Median RSS', unit: 'MB', domain: [0, 450], ticks: [0, 150, 300, 450] },
     yRule: { value: 256, label: '256 MB pod budget' },
     points: [
-      { id: 'before', name: 'Current DOM parser', x: 248, y: 340, color: 'var(--muted)', dx: -12, dy: -12, anchor: 'end' },
+      { id: 'before', name: 'Current DOM parser', x: 248, y: 340, color: 'var(--muted)', dx: 0, dy: -26, anchor: 'middle' },
       { id: 'cache', name: 'In-memory cache', x: 112, y: 392, color: 'var(--worse)', dx: 12, dy: 4, anchor: 'start' },
-      { id: 'worker', name: 'Subprocess pool', x: 164, y: 215, color: 'var(--stage-next)', dx: 12, dy: 4, anchor: 'start' },
+      { id: 'worker', name: 'Subprocess pool', x: 164, y: 215, color: 'var(--muted)', dx: 12, dy: 4, anchor: 'start' },
       { id: 'stream', name: 'Streaming parser', x: 96, y: 194, highlight: true, color: 'var(--accent)', dx: 0, dy: 24, anchor: 'middle' },
     ],
     vectors: [
-      { from: 'before', to: 'stream', label: '\u221261% latency, \u221243% RAM', dx: -14, dy: -18, anchor: 'end' },
+      { from: 'before', to: 'stream', label: '\u221261% latency \u00b7 \u221243% RAM', dx: -16, dy: -16, anchor: 'middle' },
     ],
     note: 'In-memory caching speeds up parsing but pushes pods above the 256 MB request limit under burst load.',
   },
@@ -501,7 +542,7 @@ const signed = d => (d < 0 ? '\u2212' + fmt(Math.abs(d)) : '+' + fmt(d))
 const isWorse = (c, d) => (c.better === 'higher' ? d < 0 : d > 0)
 const label = r => (r.id ? `<span class="id">${r.name}</span>` : r.name)
 const textColor = color => (color === 'var(--context)' ? 'var(--muted)' : color)
-const tint = (color, pct = 8) => `color-mix(in srgb, ${color} ${pct}%, var(--bg))`
+const tint = (color, pct = 6.5) => `color-mix(in srgb, ${color} ${pct}%, var(--bg))`
 const fmt = value => Number(Number(value).toFixed(1)).toLocaleString('en-US')
 const text = (px, py, value, color = 'var(--muted)', anchor = 'start', weight = 400, attrs = '') =>
   `<text${attrs} x="${px}" y="${py}" fill="${color}" text-anchor="${anchor}" font-size="16" font-weight="${weight}" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${value}</text>`
@@ -528,12 +569,12 @@ function kindBadge(kind) {
 }
 
 function hatchSwatch(color) {
-  const id = 'sw-hatch-' + (++hatchCounter)
+  const id = 'sw-stipple-' + (++hatchCounter)
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('class', 'sw-svg')
   svg.setAttribute('width', '14'); svg.setAttribute('height', '12')
   svg.setAttribute('viewBox', '0 0 14 12'); svg.setAttribute('aria-hidden', 'true')
-  svg.innerHTML = `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${color}" stroke-width="1" stroke-opacity="0.35"/></pattern></defs><rect x="0.75" y="0.75" width="12.5" height="10.5" rx="2.5" fill="url(#${id})" stroke="${color}" stroke-opacity="0.65" stroke-width="1.25" stroke-dasharray="3 2"/>`
+  svg.innerHTML = `<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="0.85" fill="rgb(var(--dot-rgb))" fill-opacity="0.32"/></pattern></defs><rect x="0.75" y="0.75" width="12.5" height="10.5" rx="2.5" fill="url(#${id})" stroke="${color}" stroke-opacity="0.65" stroke-width="1.2" stroke-dasharray="3 2"/>`
   return svg
 }
 
@@ -708,15 +749,85 @@ function barsRow(c, r, max, total) {
 }
 
 let hatchCounter = 0
-function svgChart(c, height, width = 936, hatchStroke = 'currentColor') {
+function svgChart(c, height, width = 936, _unused = 'currentColor') {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  const patternId = 'hatch-' + (++hatchCounter)
+  const patternId = 'stipple-' + (++hatchCounter)
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
   svg.setAttribute('role', 'img')
   svg.setAttribute('aria-label', c.title)
   svg.style.cssText = 'display:block;width:100%;height:auto;font-variant-numeric:tabular-nums'
-  const defs = `<defs><pattern id="${patternId}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="${hatchStroke}" stroke-width="1" opacity="0.22"/></pattern></defs>`
-  return { svg, defs, hatch: `url(#${patternId})` }
+  const defs = `<defs><pattern id="${patternId}" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1.15" fill="rgb(var(--dot-rgb))" fill-opacity="0.15"/></pattern></defs>`
+  return { svg, defs, hatch: `url(#${patternId})`, stipple: `url(#${patternId})` }
+}
+
+function computeMonotoneSegments(pts) {
+  const n = pts.length, dx = [], dy = [], slope = []
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(pts[i + 1].x - pts[i].x)
+    dy.push(pts[i + 1].y - pts[i].y)
+    slope.push(dy[i] / (dx[i] || 1))
+  }
+  const m = new Array(n)
+  m[0] = slope[0]; m[n - 1] = slope[n - 2]
+  for (let i = 1; i < n - 1; i++) {
+    if (slope[i - 1] * slope[i] <= 0) m[i] = 0
+    else {
+      const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1]
+      m[i] = (w1 + w2) / (w1 / slope[i - 1] + w2 / slope[i])
+    }
+  }
+  const segs = []
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3
+    segs.push({
+      p0: pts[i],
+      c1: { x: pts[i].x + h, y: pts[i].y + h * m[i] },
+      c2: { x: pts[i + 1].x - h, y: pts[i + 1].y - h * m[i + 1] },
+      p1: pts[i + 1],
+    })
+  }
+  return segs
+}
+
+function evalCubic(seg, t) {
+  const u = 1 - t
+  return {
+    x: u*u*u*seg.p0.x + 3*u*u*t*seg.c1.x + 3*u*t*t*seg.c2.x + t*t*t*seg.p1.x,
+    y: u*u*u*seg.p0.y + 3*u*u*t*seg.c1.y + 3*u*t*t*seg.c2.y + t*t*t*seg.p1.y,
+  }
+}
+
+function segsToPath(segs) {
+  let d = `M ${segs[0].p0.x.toFixed(1)} ${segs[0].p0.y.toFixed(1)}`
+  for (const s of segs) d += ` C ${s.c1.x.toFixed(1)} ${s.c1.y.toFixed(1)}, ${s.c2.x.toFixed(1)} ${s.c2.y.toFixed(1)}, ${s.p1.x.toFixed(1)} ${s.p1.y.toFixed(1)}`
+  return d
+}
+
+function segsToReverseSegment(segs) {
+  let d = ''
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const s = segs[i]
+    d += ` C ${s.c2.x.toFixed(1)} ${s.c2.y.toFixed(1)}, ${s.c1.x.toFixed(1)} ${s.c1.y.toFixed(1)}, ${s.p0.x.toFixed(1)} ${s.p0.y.toFixed(1)}`
+  }
+  return d
+}
+
+function separatePair(yTop, yBot, minGap = 24) {
+  if (yBot - yTop >= minGap) return [yTop, yBot]
+  const mid = (yTop + yBot) / 2
+  return [mid - minGap / 2, mid + minGap / 2]
+}
+
+function wrapTwoLines(str, maxChars = 14) {
+  if (str.length <= maxChars) return [str]
+  const words = str.split(' ')
+  if (words.length === 1) return [str]
+  let best = 1, bestMax = Infinity
+  for (let i = 1; i < words.length; i++) {
+    const m = Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length)
+    if (m < bestMax) { bestMax = m; best = i }
+  }
+  return [words.slice(0, best).join(' '), words.slice(best).join(' ')]
 }
 
 function groupedChart(c) {
@@ -834,59 +945,51 @@ function columnsChart(c) {
 
 function waterfallChart(c) {
   if (c.domain[0] !== 0) throw new Error('Waterfall requires a zero-based domain')
-  const W = 936, H = 364, padL = tickPadLeft(c.ticks, c.unit), padR = 8, padT = 36, padB = 46
+  const W = 936, H = 358, padL = tickPadLeft(c.ticks, c.unit), padR = 12, padT = 36, padB = 46
   const plotW = W - padL - padR, plotH = H - padT - padB
   const yOf = v => padT + plotH * (1 - v / c.domain[1])
   const colW = plotW / c.steps.length
-  const barW = Math.min(108, Math.floor(colW - 36))
-  const { svg, defs, hatch } = svgChart(c, H, W, 'var(--accent)')
+  const barW = Math.min(86, Math.floor(colW * 0.56))
+  const { svg, defs, stipple } = svgChart(c, H, W)
   let shapes = defs
 
+  shapes += `<line x1="${padL}" y1="${padT - 6}" x2="${padL}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>`
   c.ticks.forEach((t, i) => {
     const y = yOf(t)
-    shapes += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${t === 0 ? 'var(--context)' : 'var(--line)'}" stroke-width="1"/>`
-    shapes += `<text x="${padL - 12}" y="${y + 5}" text-anchor="end" fill="var(--muted)" font-size="15">${i === c.ticks.length - 1 ? `${fmt(t)} ${c.unit}` : fmt(t)}</text>`
+    shapes += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${t === 0 ? 'var(--line)' : 'var(--line-subtle)'}" stroke-width="1"${t > 0 ? ' stroke-dasharray="1.5 3.5"' : ''}/>`
+    shapes += `<text x="${padL - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="12" class="mono">${i === c.ticks.length - 1 ? `${fmt(t)} ${c.unit}` : fmt(t)}</text>`
   })
 
   for (let i = 0; i < c.steps.length - 1; i++) {
-    const x1 = padL + colW * (i + 0.5) + barW / 2 + 4
-    const x2 = padL + colW * (i + 1.5) - barW / 2 - 4
+    const x1 = padL + colW * (i + 0.5) + barW / 2
+    const x2 = padL + colW * (i + 1.5) - barW / 2
     const y = yOf(c.steps[i].to)
-    shapes += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--ink)" stroke-opacity="0.18" stroke-width="1"/>`
-  }
-
-  const first = c.steps[0], last = c.steps.at(-1)
-  if (first.kind === 'base' && last.kind === 'after' && last.to < first.to) {
-    const yBefore = yOf(first.to), yAfter = yOf(last.to)
-    const cx = padL + colW * (c.steps.length - 0.5), x = cx - barW / 2
-    shapes += `<rect x="${x}" y="${yBefore}" width="${barW}" height="${Math.max(4, yAfter - yBefore - 4)}" rx="4" fill="${hatch}" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="4 5"/>`
-    shapes += `<text x="${cx}" y="${(yBefore + yAfter) / 2 + 5}" text-anchor="middle" fill="var(--accent)" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">\u2212${fmt(first.to - last.to)} ${c.unit}</text>`
+    shapes += `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 3"/>`
   }
 
   c.steps.forEach((st, i) => {
     const cx = padL + colW * (i + 0.5), x = cx - barW / 2
     const yTop = yOf(Math.max(st.from, st.to)), yBot = yOf(Math.min(st.from, st.to))
-    const h = Math.max(8, yBot - yTop)
+    const h = Math.max(6, yBot - yTop)
     const diff = st.to - st.from
     const valText = st.text ?? (st.kind === 'base' || st.kind === 'after' ? `${fmt(st.to)} ${c.unit}` : signed(diff))
 
     if (st.kind === 'base') {
-      shapes += `<rect x="${x}" y="${yTop}" width="${barW}" height="${h}" rx="4" fill="var(--base-fill)" stroke="var(--ink)" stroke-width="1.25" stroke-opacity="0.4"/>`
-      shapes += `<text x="${cx}" y="${yTop - 10}" text-anchor="middle" fill="var(--muted)" font-size="16" font-weight="500">${valText}</text>`
+      shapes += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="3" fill="${stipple}" stroke="var(--muted)" stroke-width="1.35"/>`
+      shapes += `<text x="${cx.toFixed(1)}" y="${(yTop - 10).toFixed(1)}" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="500" class="mono">${valText}</text>`
     } else if (st.kind === 'save') {
-      shapes += `<rect x="${x}" y="${yTop}" width="${barW}" height="${h}" rx="4" fill="${hatch}" stroke="var(--accent)" stroke-opacity="0.65" stroke-width="1.25" stroke-dasharray="4 5"/>`
-      shapes += `<text x="${cx}" y="${yTop - 10}" text-anchor="middle" fill="var(--accent)" font-size="16" font-weight="500">${valText}</text>`
+      shapes += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="3" fill="var(--accent)" fill-opacity="0.065" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4.5 3.5"/>`
+      shapes += `<text x="${cx.toFixed(1)}" y="${(yTop - 10).toFixed(1)}" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="500" class="mono">${valText}</text>`
     } else if (st.kind === 'worse') {
-      shapes += `<rect x="${x}" y="${yTop}" width="${barW}" height="${h}" rx="4" fill="${tint('var(--worse)')}" stroke="var(--worse)" stroke-width="1.5"/>`
-      shapes += `<text x="${cx}" y="${yBot + 22}" text-anchor="middle" fill="var(--worse)" font-size="16" font-weight="500">${valText}</text>`
+      shapes += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="2.5" fill="var(--worse)" fill-opacity="0.14" stroke="var(--worse)" stroke-width="1.5"/>`
+      shapes += `<text x="${cx.toFixed(1)}" y="${(yTop - 10).toFixed(1)}" text-anchor="middle" fill="var(--worse)" font-size="13" font-weight="500" class="mono">${valText}</text>`
     } else {
-      shapes += `<rect x="${x}" y="${yTop}" width="${barW}" height="${h}" rx="4" fill="${tint('var(--accent)')}" stroke="var(--accent)" stroke-width="1.5"/>`
-      const valY = h >= 42 ? yTop + 28 : yTop + h / 2 + 5
-      shapes += `<text x="${cx}" y="${valY}" text-anchor="middle" fill="var(--accent)" font-size="16" font-weight="600">${valText}</text>`
+      shapes += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="3" fill="var(--accent)" fill-opacity="0.085" stroke="var(--accent)" stroke-width="1.5"/>`
+      shapes += `<text x="${cx.toFixed(1)}" y="${(yTop - 10).toFixed(1)}" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="500" class="mono">${valText}</text>`
     }
 
-    const labelFill = st.kind === 'after' ? 'var(--accent)' : (st.kind === 'worse' ? 'var(--worse)' : 'var(--ink)')
-    shapes += `<text${st.mono ? ' class="id"' : ''} x="${cx}" y="${H - 12}" text-anchor="middle" fill="${labelFill}" font-size="15.5" font-weight="${st.kind === 'after' ? 500 : 400}">${st.label}</text>`
+    const labelFill = st.kind === 'after' ? 'var(--ink)' : (st.kind === 'worse' ? 'var(--worse)' : 'var(--muted)')
+    shapes += `<text${st.mono ? ' class="id"' : ''} x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="${labelFill}" font-size="${st.mono ? 12.5 : 13}" font-weight="${st.kind === 'after' ? 500 : 400}">${st.label}</text>`
   })
 
   svg.innerHTML = shapes
@@ -1006,38 +1109,209 @@ function timeseriesChart(c) {
   return wrap
 }
 
+function curveChart(c) {
+  const W = 936, padL = 68, padR = 72, padT = 40, plotH = 304
+  const yTop = padT, yBot = yTop + plotH
+  const hasCodes = c.points.some(p => p.code)
+  const hasTwoLineLabel = c.points.some(p => p.label && p.label.length > 14)
+  const footerPad = (hasCodes ? 20 : 0) + (hasTwoLineLabel ? 16 : 0) + (c.axisLabel ? 36 : 12)
+  const H = yBot + 42 + footerPad
+
+  const n = c.points.length
+  const xStart = padL + 44, xEnd = W - padR - 14
+  const stepX = (xEnd - xStart) / Math.max(1, n - 1)
+  const [yMin, yMax] = c.domain ?? [0, 100]
+  const unit = c.unit ?? '%'
+  const xOf = i => xStart + i * stepX
+  const yOf = v => yBot - ((v - yMin) / (yMax - yMin)) * plotH
+
+  const upperPts = c.points.map((p, i) => ({ x: xOf(i), y: yOf(p.upper), val: p.upper }))
+  const lowerPts = c.points.map((p, i) => ({ x: xOf(i), y: yOf(p.lower), val: p.lower }))
+  const upperSegs = computeMonotoneSegments(upperPts)
+  const lowerSegs = computeMonotoneSegments(lowerPts)
+  const upperPath = segsToPath(upperSegs)
+  const lowerPath = segsToPath(lowerSegs)
+  const bandPath = `${upperPath} L ${lowerPts[n - 1].x.toFixed(1)} ${lowerPts[n - 1].y.toFixed(1)}${segsToReverseSegment(lowerSegs)} Z`
+  const floorPath = `${lowerPath} L ${lowerPts[n - 1].x.toFixed(1)} ${yBot.toFixed(1)} L ${lowerPts[0].x.toFixed(1)} ${yBot.toFixed(1)} Z`
+
+  const { svg, defs, stipple } = svgChart(c, H, W)
+  let s = defs
+
+  s += `<line x1="${padL}" y1="${yTop - 6}" x2="${padL}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
+  s += `<line x1="${padL}" y1="${yBot}" x2="${W - padR + 8}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
+  const yTicks = c.ticks ?? [yMin, (yMin + yMax) / 2, yMax]
+  yTicks.forEach(t => {
+    const gy = yOf(t)
+    if (t > yMin) s += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR + 8}" y2="${gy.toFixed(1)}" stroke="var(--line-subtle)" stroke-width="1" stroke-dasharray="1.5 3.5"/>`
+    const lbl = t === 0 ? '0' : `${fmt(t)}${unit}`
+    s += `<text x="${padL - 12}" y="${(gy + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11.5" class="mono">${lbl}</text>`
+  })
+
+  s += `<path d="${floorPath}" fill="${stipple}" pointer-events="none"/>`
+  s += `<path d="${bandPath}" fill="var(--accent)" fill-opacity="0.065" pointer-events="none"/>`
+
+  if (c.bandLabel) {
+    const segIdx = Math.min(Math.max(0, Math.floor(n / 2)), upperSegs.length - 1)
+    const bu = evalCubic(upperSegs[segIdx], 0.2), bl = evalCubic(lowerSegs[segIdx], 0.2)
+    s += `<text x="${bu.x.toFixed(1)}" y="${((bu.y + bl.y) / 2 + 2).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="13">${c.bandLabel}</text>`
+  }
+  if (c.floorLabel) {
+    const fx = xOf(Math.min(n - 2, Math.max(1, n - 2))) - 18
+    s += `<text x="${fx.toFixed(1)}" y="${(yBot - 24).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="11" class="mono tag" letter-spacing="0.14em" style="text-transform:uppercase;paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.floorLabel}</text>`
+  }
+
+  s += `<path d="${lowerPath}" fill="none" stroke="var(--muted)" stroke-width="1.35"/>`
+  s += `<path d="${upperPath}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5.5 4"/>`
+
+  const lx = padL + 20, ly = yTop + 14
+  const upperName = c.upper?.name ?? 'Upper'
+  const lowerName = c.lower?.name ?? 'Lower'
+  s += `<line x1="${lx}" y1="${ly}" x2="${lx + 24}" y2="${ly}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5.5 4"/>`
+  s += `<text x="${lx + 34}" y="${ly + 4}" fill="var(--muted)" font-size="13">${upperName}</text>`
+  s += `<line x1="${lx}" y1="${ly + 22}" x2="${lx + 24}" y2="${ly + 22}" stroke="var(--muted)" stroke-width="1.35"/>`
+  s += `<text x="${lx + 34}" y="${ly + 26}" fill="var(--muted)" font-size="13">${lowerName}</text>`
+
+  if (c.peak != null) {
+    const pi = c.peak.index
+    const px = upperPts[pi].x, pyT = upperPts[pi].y, pyB = lowerPts[pi].y
+    const delta = c.points[pi].upper - c.points[pi].lower
+    const pUnit = c.peak.unit ? ` ${c.peak.unit}` : unit
+    const legendRight = lx + 34 + Math.max(upperName.length, lowerName.length) * 7.6 + 18
+    const tagText = c.peak.label ?? ''
+    const halfW = (tagText.length * 7.4) / 2
+    let tagX = px - 18, tagY = pyT - 25, tagAnchor = 'middle'
+    if (tagX - halfW < legendRight && tagY < ly + 36) {
+      tagX = px + 4; tagAnchor = 'start'; tagY = pyT - 24
+    }
+    s += `<line x1="${px.toFixed(1)}" y1="${(pyT + 6.5).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(pyB - 2).toFixed(1)}" stroke="var(--accent)" stroke-opacity="0.6" stroke-width="1.15" stroke-dasharray="2 3"/>`
+    s += `<circle cx="${px.toFixed(1)}" cy="${pyB.toFixed(1)}" r="2.5" fill="var(--muted)"/>`
+    s += `<circle cx="${px.toFixed(1)}" cy="${pyT.toFixed(1)}" r="5.5" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>`
+    if (tagText) s += `<text x="${tagX.toFixed(1)}" y="${tagY.toFixed(1)}" text-anchor="${tagAnchor}" fill="var(--accent)" font-size="11" font-weight="500" class="mono tag" letter-spacing="0.08em" style="text-transform:uppercase;paint-order:stroke;stroke:var(--bg);stroke-width:6px">${tagText}</text>`
+    s += `<text x="${(px + 12).toFixed(1)}" y="${((pyT + pyB) / 2 + 4).toFixed(1)}" text-anchor="start" fill="var(--accent)" font-size="13" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">+${fmt(delta)}${pUnit}</text>`
+  }
+
+  const [sUpY, sLoY] = separatePair(upperPts[0].y, lowerPts[0].y, 24)
+  const [eUpY, eLoY] = separatePair(upperPts[n - 1].y, lowerPts[n - 1].y, 24)
+  s += `<circle cx="${upperPts[0].x.toFixed(1)}" cy="${upperPts[0].y.toFixed(1)}" r="3.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>`
+  s += `<circle cx="${lowerPts[0].x.toFixed(1)}" cy="${lowerPts[0].y.toFixed(1)}" r="3.6" fill="var(--bg)" stroke="var(--muted)" stroke-width="1.5"/>`
+  s += `<text x="${(upperPts[0].x - 11).toFixed(1)}" y="${(sUpY + 4).toFixed(1)}" text-anchor="end" fill="var(--ink)" font-size="13" font-weight="500" class="mono">${fmt(upperPts[0].val)}${unit}</text>`
+  s += `<text x="${(lowerPts[0].x - 11).toFixed(1)}" y="${(sLoY + 4).toFixed(1)}" text-anchor="end" fill="var(--ink)" font-size="13" class="mono">${fmt(lowerPts[0].val)}${unit}</text>`
+
+  s += `<circle cx="${upperPts[n - 1].x.toFixed(1)}" cy="${upperPts[n - 1].y.toFixed(1)}" r="3.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>`
+  s += `<circle cx="${lowerPts[n - 1].x.toFixed(1)}" cy="${lowerPts[n - 1].y.toFixed(1)}" r="3.6" fill="var(--bg)" stroke="var(--muted)" stroke-width="1.5"/>`
+  s += `<text x="${(upperPts[n - 1].x + 11).toFixed(1)}" y="${(eUpY + 4).toFixed(1)}" text-anchor="start" fill="var(--ink)" font-size="13" font-weight="500" class="mono">${fmt(upperPts[n - 1].val)}${unit}</text>`
+  s += `<text x="${(lowerPts[n - 1].x + 11).toFixed(1)}" y="${(eLoY + 4).toFixed(1)}" text-anchor="start" fill="var(--ink)" font-size="13" class="mono">${fmt(lowerPts[n - 1].val)}${unit}</text>`
+
+  c.points.forEach((p, i) => {
+    const tx = xOf(i), isPeak = c.peak && c.peak.index === i
+    s += `<line x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${yBot + 5}" stroke="var(--line)" stroke-width="1"/>`
+    let labelY = yBot + 24
+    if (p.code) {
+      s += `<text x="${tx.toFixed(1)}" y="${yBot + 22}" text-anchor="middle" fill="var(--muted)" font-size="10.5" class="mono tag" letter-spacing="0.08em">${p.code}</text>`
+      labelY = yBot + 40
+    }
+    if (p.label) {
+      const lines = wrapTwoLines(p.label, 14)
+      const tspans = lines.map((ln, idx) => `<tspan x="${tx.toFixed(1)}" dy="${idx === 0 ? 0 : 15}">${ln}</tspan>`).join('')
+      s += `<text x="${tx.toFixed(1)}" y="${labelY}" text-anchor="middle" fill="${isPeak ? 'var(--ink)' : 'var(--muted)'}" font-size="12.5">${tspans}</text>`
+    }
+  })
+
+  if (c.axisLabel) {
+    s += `<text x="${((xStart + xEnd) / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--context)" font-size="10.5" class="mono tag" letter-spacing="0.14em" style="text-transform:uppercase">${c.axisLabel}</text>`
+  }
+
+  svg.innerHTML = s
+  return svg
+}
+
 function reductionChart(c) {
   if (c.domain[0] !== 0) throw new Error('Reduction bars require a zero-based domain')
-  const left = 180, width = 620, pitch = 184, height = c.rows.length * pitch + 32
-  const x = value => left + value / c.domain[1] * width
-  const { svg, defs, hatch } = svgChart(c, height)
-  let shapes = defs
-  c.ticks.forEach(tick => {
-    c.rows.forEach((r, i) => {
-      if (tick <= Math.max(r.before, r.after)) shapes += `<line x1="${x(tick)}" x2="${x(tick)}" y1="${i * pitch + 34}" y2="${i * pitch + 138}" stroke="var(--line)" stroke-width="1"/>`
-    })
-    shapes += text(x(tick), height - 8, tick === c.ticks.at(-1) ? `${fmt(tick)} ${c.unit}` : fmt(tick), 'var(--muted)', tick === 0 ? 'start' : 'middle')
-  })
-  c.rows.forEach((r, i) => {
-    const top = i * pitch, beforeY = top + 48, afterY = top + 98, barHeight = 32
-    const delta = Number((r.after - r.before).toFixed(1)), worse = isWorse(c, delta)
-    const color = worse ? 'var(--worse)' : 'var(--accent)'
-    const endpoint = x(Math.max(r.before, r.after)), low = x(Math.min(r.before, r.after))
-    shapes += `<g${r.id ? ' class="id"' : ''}>${text(0, top + 20, r.name, 'var(--ink)', 'start', 500)}</g>`
-    shapes += text(0, beforeY + 22, 'before') + text(0, afterY + 22, 'after', color, 'start', 500)
-    shapes += `<rect x="${left}" y="${beforeY}" width="${x(r.before) - left}" height="${barHeight}" rx="4" fill="var(--base-fill)" stroke="var(--ink)" stroke-width="1.25" stroke-opacity="0.4"/>`
-    shapes += `<line x1="${x(r.before)}" x2="${x(r.before)}" y1="${beforeY + barHeight + 8}" y2="${afterY - 8}" stroke="var(--ink)" stroke-opacity="0.18"/>`
-    shapes += `<rect x="${left}" y="${afterY}" width="${x(r.after) - left}" height="${barHeight}" rx="4" fill="${tint(color)}" stroke="${color}" stroke-width="1.5"/>`
-    if (delta !== 0) {
-      const hatchY = worse ? beforeY : afterY
-      shapes += `<rect x="${low}" y="${hatchY}" width="${endpoint - low}" height="${barHeight}" rx="4" fill="${hatch}" color="${color}" stroke="${color}" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="4 5"/>`
+  const W = 936, plotX0 = 0, plotX1 = W - 26, plotW = plotX1 - plotX0
+  const barH = 24
+  const xOf = v => plotX0 + (v / c.domain[1]) * plotW
+
+  function spanNumbers(xA, xB, by, before, after, delta, worse, color) {
+    const xLo = Math.min(xA, xB), xHi = Math.max(xA, xB), spanW = xHi - xLo
+    const pctVal = Math.round(((after - before) / before) * 100)
+    const sign = delta <= 0 ? '\u2212' : '+'
+    const shortDelta = `${sign}${fmt(Math.abs(delta))} ${c.unit}`
+    const pctStr = `${sign}${Math.abs(pctVal)}%`
+    const fullDelta = `${shortDelta} (${pctStr})`
+    const afterFitsLeft = (xA - plotX0) >= 68
+
+    if (spanW >= 158 && !worse) {
+      const afterX = afterFitsLeft ? xA - 5 : xA + 5
+      const afterAnchor = afterFitsLeft ? 'end' : 'start'
+      const deltaX = afterFitsLeft ? (xA + xB) / 2 : Math.max((xA + xB) / 2, xA + 124)
+      return {
+        leftmostX: afterFitsLeft ? xA - 64 : xA,
+        svg: `
+          <line x1="${xA.toFixed(1)}" y1="${(by - 8).toFixed(1)}" x2="${xA.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="${color}" stroke-width="1"/>
+          <text x="${afterX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="${afterAnchor}" fill="${color}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${fmt(after)} ${c.unit}</text>
+          <text x="${deltaX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${shortDelta} (${pctStr})</text>
+          <line x1="${xB.toFixed(1)}" y1="${(by - 8).toFixed(1)}" x2="${xB.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="var(--muted)" stroke-width="1"/>
+          <text x="${(xB + 5).toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="start" fill="var(--muted)" font-size="12" class="mono">${fmt(before)}</text>
+        `,
+      }
     }
-    shapes += text(endpoint + 16, beforeY + 22, `${fmt(r.before)} ${c.unit}`)
-    shapes += text(endpoint + 16, afterY + 22, `${fmt(r.after)} ${c.unit}`, color, 'start', 500)
-    const percent = (r.after / r.before - 1) * 100
-    shapes += text(endpoint, afterY + 62, `${delta < 0 ? '\u2212' : '+'}${fmt(Math.abs(delta))} ${c.unit} (${percent < 0 ? '\u2212' : '+'}${fmt(Math.abs(percent))}%)`, color, 'end', 500, ` class="delta" data-left="${left}"`)
+    return {
+      leftmostX: Math.max(plotX0, xHi - 196),
+      svg: `
+        <line x1="${xA.toFixed(1)}" y1="${(by - 7).toFixed(1)}" x2="${xA.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="${color}" stroke-width="1"/>
+        <line x1="${xB.toFixed(1)}" y1="${(by - 7).toFixed(1)}" x2="${xB.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="var(--muted)" stroke-width="1"/>
+        <text x="${xHi.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="end" font-size="12" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">
+          <tspan fill="var(--muted)">${fmt(before)} \u2192 </tspan><tspan fill="${color}" font-weight="500">${fmt(after)} ${c.unit}  ${fullDelta}</tspan>
+        </text>
+      `,
+    }
+  }
+
+  let cursorY = 44
+  const layouts = c.rows.map(r => {
+    const xB = xOf(r.before), xA = xOf(r.after)
+    const delta = Number((r.after - r.before).toFixed(1))
+    const worse = isWorse(c, delta)
+    const color = worse ? 'var(--worse)' : 'var(--accent)'
+    const estNameW = r.name.length * (r.id ? 9.2 : 8.2) + 32
+    const probe = spanNumbers(xA, xB, 0, r.before, r.after, delta, worse, color)
+    const collides = estNameW > probe.leftmostX
+    const by = cursorY + (collides ? 50 : 32)
+    cursorY = by + barH + 22
+    return { r, xA, xB, delta, worse, color, collides, by }
   })
-  svg.innerHTML = shapes
+
+  const yBot = cursorY + 2, H = yBot + 34
+  const { svg, defs, stipple } = svgChart(c, H, W)
+  let s = defs
+
+  s += `<rect x="0" y="6" width="14" height="10" rx="2" fill="var(--accent)" fill-opacity="0.065" stroke="var(--accent)" stroke-width="1.5"/>`
+  s += `<text x="22" y="15" fill="var(--muted)" font-size="12.5">After (retained)</text>`
+  s += `<rect x="150" y="6" width="14" height="10" rx="2" fill="${stipple}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 2.5"/>`
+  s += `<text x="172" y="15" fill="var(--muted)" font-size="12.5">Vacated vs before</text>`
+
+  c.ticks.forEach((t, idx) => {
+    const gx = xOf(t)
+    const anchor = idx === 0 ? 'start' : (idx === c.ticks.length - 1 ? 'end' : 'middle')
+    s += `<line x1="${gx.toFixed(1)}" y1="36" x2="${gx.toFixed(1)}" y2="${yBot}" stroke="${t === 0 ? 'var(--line)' : 'var(--line-subtle)'}" stroke-width="1"${t > 0 ? ' stroke-dasharray="1.5 3.5"' : ''}/>`
+    s += `<text x="${gx.toFixed(1)}" y="${yBot + 22}" text-anchor="${anchor}" fill="var(--muted)" font-size="11.5" class="mono">${idx === c.ticks.length - 1 ? `${fmt(t)} ${c.unit}` : fmt(t)}</text>`
+  })
+  s += `<line x1="0" y1="${yBot}" x2="${plotX1}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
+
+  layouts.forEach(({ r, xA, xB, delta, worse, color, collides, by }) => {
+    const xLo = Math.min(xA, xB), xHi = Math.max(xA, xB)
+    const nums = spanNumbers(xA, xB, by, r.before, r.after, delta, worse, color)
+    const nameY = collides ? by - 32 : by - 12
+    s += `<text x="0" y="${nameY.toFixed(1)}" fill="var(--ink)" font-size="${r.id ? 13 : 13.5}" font-weight="500"${r.id ? ' class="id"' : ''} style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${r.name}</text>`
+    if (delta !== 0) {
+      s += `<rect x="${xLo.toFixed(1)}" y="${by.toFixed(1)}" width="${(xHi - xLo).toFixed(1)}" height="${barH}" rx="2" fill="${stipple}" pointer-events="none"/>`
+      s += `<rect x="${xLo.toFixed(1)}" y="${by.toFixed(1)}" width="${(xHi - xLo).toFixed(1)}" height="${barH}" rx="2" fill="none" stroke="${worse ? 'var(--worse)' : 'var(--muted)'}" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="4 3.5"/>`
+    }
+    s += `<rect x="0" y="${by.toFixed(1)}" width="${xA.toFixed(1)}" height="${barH}" rx="3" fill="${color}" fill-opacity="0.065" stroke="${color}" stroke-width="1.5"/>`
+    s += nums.svg
+  })
+
+  svg.innerHTML = s
   return svg
 }
 
@@ -1110,7 +1384,7 @@ function indexedChart(c) {
 }
 
 function cumulativeChart(c) {
-  const W = 936, H = 316, padL = 62, padR = 24, padT = 28, padB = 42
+  const W = 936, H = 366, padL = 66, padR = 36, padT = 32, padB = 64
   const pw = W - padL - padR, ph = H - padT - padB
   const [xMin, xMax] = c.xDomain
   const isLog = c.scale === 'log'
@@ -1119,38 +1393,60 @@ function cumulativeChart(c) {
     : (v - xMin) / (xMax - xMin)
   const xOf = v => padL + mapX(v) * pw
   const yOf = v => padT + ph * (1 - v / 100)
-  const { svg } = svgChart(c, H, W)
-  let s = ''
+  const yBot = padT + ph
+  const { svg, defs, stipple } = svgChart(c, H, W)
+  let s = defs
 
-  ;[0, 25, 50, 75, 100].forEach(t => {
-    const y = yOf(t)
-    s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${t === 0 ? 'var(--line-strong)' : 'var(--line)'}" stroke-width="1"/>`
-    s += `<text x="${padL - 12}" y="${y + 5}" text-anchor="end" fill="var(--muted)" font-size="14.5">${t === 100 ? '100%' : t}</text>`
+  s += `<line x1="${padL}" y1="${padT - 6}" x2="${padL}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
+  const thYSet = new Set((c.thresholds ?? []).map(th => th.y))
+  const yTicks = Array.from(new Set([0, 50, ...thYSet, 100])).sort((a, b) => a - b)
+  yTicks.forEach(t => {
+    const y = yOf(t), isTh = thYSet.has(t)
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${t === 0 ? 'var(--line)' : isTh ? 'var(--accent)' : 'var(--line-subtle)'}" stroke-opacity="${isTh ? 0.45 : 1}" stroke-width="1"${t > 0 ? ' stroke-dasharray="2 3.5"' : ''}/>`
+    s += `<text x="${padL - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${isTh ? 'var(--accent)' : 'var(--muted)'}" font-size="11.5" font-weight="${isTh ? 500 : 400}" class="mono">${t === 0 ? '0' : `${t}%`}</text>`
   })
 
   c.xTicks.forEach(([val, lbl], i) => {
     const x = xOf(val)
-    if (i > 0) s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ph}" stroke="var(--line)" stroke-opacity="0.55" stroke-width="1"/>`
+    s += `<line x1="${x.toFixed(1)}" y1="${yBot}" x2="${x.toFixed(1)}" y2="${yBot + 5}" stroke="var(--line)" stroke-width="1"/>`
     const anchor = i === 0 ? 'start' : (i === c.xTicks.length - 1 ? 'end' : 'middle')
-    s += `<text x="${x}" y="${H - 10}" text-anchor="${anchor}" fill="var(--muted)" font-size="14.5">${lbl}</text>`
+    s += `<text x="${x.toFixed(1)}" y="${yBot + 24}" text-anchor="${anchor}" fill="var(--muted)" font-size="11.5" class="mono">${lbl}</text>`
   })
 
-  c.series.forEach(ser => {
-    const pts = ser.points.map(([xv, yv]) => `${xOf(xv).toFixed(1)},${yOf(yv).toFixed(1)}`).join(' ')
-    const col = ser.color ?? (ser.highlight ? 'var(--accent)' : 'var(--context)')
-    s += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${ser.highlight ? 2.4 : 1.75}" stroke-linejoin="round" stroke-linecap="round"/>`
+  const built = c.series.map(ser => {
+    const pts = ser.points.map(([xv, yv]) => ({ x: xOf(xv), y: yOf(yv) }))
+    const segs = computeMonotoneSegments(pts)
+    return { ser, pts, segs, path: segsToPath(segs) }
+  })
+
+  if (built.length >= 2) {
+    const base = built[0], hi = built.find(b => b.ser.highlight) ?? built[1]
+    const floorPath = `${base.path} L ${base.pts.at(-1).x.toFixed(1)} ${yBot.toFixed(1)} L ${base.pts[0].x.toFixed(1)} ${yBot.toFixed(1)} Z`
+    const bandPath = `${hi.path} L ${base.pts.at(-1).x.toFixed(1)} ${base.pts.at(-1).y.toFixed(1)}${segsToReverseSegment(base.segs)} L ${hi.pts[0].x.toFixed(1)} ${hi.pts[0].y.toFixed(1)} Z`
+    s += `<path d="${floorPath}" fill="${stipple}" pointer-events="none"/>`
+    s += `<path d="${bandPath}" fill="var(--accent)" fill-opacity="0.065" pointer-events="none"/>`
+  }
+
+  built.forEach(({ ser, path }) => {
+    const col = ser.color ?? (ser.highlight ? 'var(--accent)' : 'var(--muted)')
+    const sw = ser.highlight ? 1.5 : 1.35
+    s += `<path d="${path}" fill="none" stroke="${col}" stroke-width="${sw}"${ser.highlight ? ' stroke-dasharray="5.5 4"' : ''}/>`
     if (ser.labelAt) {
-      s += `<text x="${xOf(ser.labelAt[0])}" y="${yOf(ser.labelAt[1])}" fill="${textColor(col)}" font-size="15" font-weight="${ser.highlight ? 600 : 500}" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${ser.name}</text>`
+      s += `<text x="${xOf(ser.labelAt[0]).toFixed(1)}" y="${yOf(ser.labelAt[1]).toFixed(1)}" fill="${textColor(col)}" font-size="13" font-weight="${ser.highlight ? 500 : 400}" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${ser.name}</text>`
     }
   })
 
   ;(c.thresholds ?? []).forEach(th => {
     const tx = xOf(th.x), ty = yOf(th.y), col = th.color ?? 'var(--accent)'
-    s += `<line x1="${padL}" y1="${ty}" x2="${tx}" y2="${ty}" stroke="${col}" stroke-opacity="0.6" stroke-width="1.25" stroke-dasharray="4 4"/>`
-    s += `<line x1="${tx}" y1="${ty}" x2="${tx}" y2="${padT + ph}" stroke="${col}" stroke-opacity="0.6" stroke-width="1.25" stroke-dasharray="4 4"/>`
-    s += `<circle cx="${tx}" cy="${ty}" r="4.5" fill="var(--bg)" stroke="${col}" stroke-width="2.25"/>`
-    s += `<text x="${tx + (th.dx ?? 10)}" y="${ty + (th.dy ?? -10)}" text-anchor="${th.anchor ?? 'start'}" fill="${col}" font-size="14.5" font-weight="550" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${th.label}</text>`
+    s += `<line x1="${tx.toFixed(1)}" y1="${(ty + 6).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${yBot}" stroke="${col}" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="2 3"/>`
+    s += `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${col === 'var(--accent)' ? 5.25 : 4.25}" fill="var(--bg)" stroke="${col}" stroke-width="1.5"/>`
+    s += `<text x="${(tx + (th.dx ?? 10)).toFixed(1)}" y="${(ty + (th.dy ?? -10)).toFixed(1)}" text-anchor="${th.anchor ?? 'start'}" fill="${col}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round">${th.label}</text>`
   })
+
+  if (c.axisLabel || isLog) {
+    const axLbl = c.axisLabel ?? 'Log scale \u2192'
+    s += `<text x="${(padL + pw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--context)" font-size="10.5" class="mono tag" letter-spacing="0.14em" style="text-transform:uppercase">${axLbl}</text>`
+  }
 
   svg.innerHTML = s
   return svg
@@ -1229,38 +1525,41 @@ function stripChart(c) {
 }
 
 function scatterChart(c) {
-  const W = 936, H = 360, padL = 78, padR = 32, padT = 28, padB = 56
-  const pw = W - padL - padR, ph = H - padT - padB
+  const W = 936, H = 372, padL = 74, padR = 40, padT = 30, padB = 64
+  const pw = W - padL - padR, ph = H - padT - padB, yBot = padT + ph
   const [xMin, xMax] = c.xAxis.domain, [yMin, yMax] = c.yAxis.domain
   const xOf = v => padL + ((v - xMin) / (xMax - xMin)) * pw
   const yOf = v => padT + ph * (1 - (v - yMin) / (yMax - yMin))
-  const { svg } = svgChart(c, H, W)
-  let s = `<defs><marker id="sc-ar" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 1.5 L9 5 L0 8.5 z" fill="var(--accent)"/></marker></defs>`
-
-  c.yAxis.ticks.forEach((t, i) => {
-    const y = yOf(t)
-    s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${t === 0 ? 'var(--line-strong)' : 'var(--line)'}" stroke-width="1"/>`
-    const lbl = i === c.yAxis.ticks.length - 1 ? `${fmt(t)} ${c.yAxis.unit}` : fmt(t)
-    s += `<text x="${padL - 12}" y="${y + 5}" text-anchor="end" fill="var(--muted)" font-size="14">${lbl}</text>`
-  })
-  c.xAxis.ticks.forEach((t, i) => {
-    const x = xOf(t)
-    if (i > 0) s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ph}" stroke="var(--line)" stroke-opacity="0.65" stroke-width="1"/>`
-    const lbl = i === c.xAxis.ticks.length - 1 ? `${fmt(t)} ${c.xAxis.unit}` : fmt(t)
-    s += `<text x="${x}" y="${padT + ph + 24}" text-anchor="${i === 0 ? 'start' : (i === c.xAxis.ticks.length - 1 ? 'end' : 'middle')}" fill="var(--muted)" font-size="14">${lbl}</text>`
-  })
-  if (c.xAxis.label) s += `<text x="${padL + pw / 2}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="14.5">${c.xAxis.label}</text>`
+  const { svg, defs, stipple } = svgChart(c, H, W)
+  let s = defs
 
   if (c.yRule) {
     const yr = yOf(c.yRule.value)
-    s += `<line x1="${padL}" y1="${yr}" x2="${W - padR}" y2="${yr}" stroke="var(--muted)" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="4 4"/>`
-    s += `<text x="${W - padR - 4}" y="${yr - 7}" text-anchor="end" fill="var(--muted)" font-size="13" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.yRule.label}</text>`
+    s += `<rect x="${padL}" y="${yr.toFixed(1)}" width="${pw}" height="${(yBot - yr).toFixed(1)}" fill="${stipple}" pointer-events="none"/>`
+    s += `<line x1="${padL}" y1="${yr.toFixed(1)}" x2="${W - padR}" y2="${yr.toFixed(1)}" stroke="var(--line)" stroke-width="1.15" stroke-dasharray="4 4"/>`
+    s += `<text x="${W - padR - 6}" y="${(yr - 8).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="mono tag" letter-spacing="0.1em" style="text-transform:uppercase;paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.yRule.label}</text>`
   }
   if (c.xRule) {
     const xr = xOf(c.xRule.value)
-    s += `<line x1="${xr}" y1="${padT}" x2="${xr}" y2="${padT + ph}" stroke="var(--muted)" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="4 4"/>`
-    s += `<text x="${xr + 8}" y="${padT + 14}" text-anchor="start" fill="var(--muted)" font-size="13" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.xRule.label}</text>`
+    if (!c.yRule) s += `<rect x="${padL}" y="${padT}" width="${(xr - padL).toFixed(1)}" height="${ph}" fill="${stipple}" pointer-events="none"/>`
+    s += `<line x1="${xr.toFixed(1)}" y1="${padT}" x2="${xr.toFixed(1)}" y2="${yBot}" stroke="var(--line)" stroke-width="1.15" stroke-dasharray="4 4"/>`
+    s += `<text x="${(xr + 8).toFixed(1)}" y="${padT + 14}" text-anchor="start" fill="var(--muted)" font-size="10.5" class="mono tag" letter-spacing="0.1em" style="text-transform:uppercase;paint-order:stroke;stroke:var(--bg);stroke-width:5px">${c.xRule.label}</text>`
   }
+
+  s += `<line x1="${padL}" y1="${padT - 6}" x2="${padL}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
+  c.yAxis.ticks.forEach((t, i) => {
+    const y = yOf(t)
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${t === 0 ? 'var(--line)' : 'var(--line-subtle)'}" stroke-width="1"${t > 0 ? ' stroke-dasharray="1.5 3.5"' : ''}/>`
+    const lbl = i === c.yAxis.ticks.length - 1 ? `${fmt(t)} ${c.yAxis.unit}` : fmt(t)
+    s += `<text x="${padL - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11.5" class="mono">${lbl}</text>`
+  })
+  c.xAxis.ticks.forEach((t, i) => {
+    const x = xOf(t)
+    s += `<line x1="${x.toFixed(1)}" y1="${yBot}" x2="${x.toFixed(1)}" y2="${yBot + 5}" stroke="var(--line)" stroke-width="1"/>`
+    const lbl = i === c.xAxis.ticks.length - 1 ? `${fmt(t)} ${c.xAxis.unit}` : fmt(t)
+    s += `<text x="${x.toFixed(1)}" y="${yBot + 24}" text-anchor="${i === 0 ? 'start' : (i === c.xAxis.ticks.length - 1 ? 'end' : 'middle')}" fill="var(--muted)" font-size="11.5" class="mono">${lbl}</text>`
+  })
+  if (c.xAxis.label) s += `<text x="${(padL + pw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--context)" font-size="10.5" class="mono tag" letter-spacing="0.14em" style="text-transform:uppercase">${c.xAxis.label} \u2192</text>`
 
   const byId = Object.fromEntries(c.points.filter(p => p.id).map(p => [p.id, p]))
   ;(c.vectors ?? []).forEach(v => {
@@ -1268,21 +1567,24 @@ function scatterChart(c) {
     if (!p1 || !p2) return
     const x1 = xOf(p1.x), y1 = yOf(p1.y), x2 = xOf(p2.x), y2 = yOf(p2.y)
     const dist = Math.hypot(x2 - x1, y2 - y1) || 1
-    const sx = x1 + ((x2 - x1) / dist) * 10, sy = y1 + ((y2 - y1) / dist) * 10
-    const ex = x2 - ((x2 - x1) / dist) * 12, ey = y2 - ((y2 - y1) / dist) * 12
+    const sx = x1 + ((x2 - x1) / dist) * 8, sy = y1 + ((y2 - y1) / dist) * 8
+    const ex = x2 - ((x2 - x1) / dist) * 9, ey = y2 - ((y2 - y1) / dist) * 9
+    const cx = (sx + ex) / 2 - 16, cy = (sy + ey) / 2 - 14
     const col = v.color ?? 'var(--accent)'
-    s += `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#sc-ar)"/>`
+    s += `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`
     if (v.label) {
-      s += `<text x="${(sx + ex) / 2 + (v.dx ?? 12)}" y="${(sy + ey) / 2 + (v.dy ?? 16)}" text-anchor="${v.anchor ?? 'start'}" fill="${col}" font-size="13.5" font-weight="550" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${v.label}</text>`
+      s += `<text x="${(cx + (v.dx ?? 0)).toFixed(1)}" y="${(cy + (v.dy ?? -12)).toFixed(1)}" text-anchor="${v.anchor ?? 'middle'}" fill="${col}" font-size="11.5" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${v.label}</text>`
     }
   })
 
   c.points.forEach(p => {
     const px = xOf(p.x), py = yOf(p.y)
     const col = p.color ?? (p.highlight ? 'var(--accent)' : 'var(--muted)')
-    const r = p.highlight ? 6.5 : 5
-    s += `<circle cx="${px}" cy="${py}" r="${r}" fill="${p.highlight ? tint(col, 24) : 'var(--bg)'}" stroke="${col}" stroke-width="${p.highlight ? 2.25 : 1.75}"/>`
-    s += `<text x="${px + (p.dx ?? 10)}" y="${py + (p.dy ?? 5)}" text-anchor="${p.anchor ?? 'start'}" fill="${p.highlight ? col : 'var(--ink)'}" font-size="14.5" font-weight="${p.highlight ? 600 : 500}" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${p.name} <tspan fill="var(--muted)" font-weight="400">(${fmt(p.x)} ${c.xAxis.unit}, ${fmt(p.y)} ${c.yAxis.unit})</tspan></text>`
+    const r = p.highlight ? 6 : 4.5
+    s += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r}" fill="var(--bg)" stroke="${col}" stroke-width="${p.highlight ? 1.75 : 1.5}"/>`
+    const lx = px + (p.dx ?? 12), ly = py + (p.dy ?? 4), anchor = p.anchor ?? 'start'
+    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${p.highlight || col === 'var(--worse)' ? col : 'var(--ink)'}" font-size="13" font-weight="${p.highlight ? 500 : 400}" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round">${p.name}</text>`
+    s += `<text x="${lx.toFixed(1)}" y="${(ly + 15).toFixed(1)}" text-anchor="${anchor}" fill="var(--muted)" font-size="11" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round">${fmt(p.x)} ${c.xAxis.unit} \u00b7 ${fmt(p.y)} ${c.yAxis.unit}</text>`
   })
 
   svg.innerHTML = s
@@ -1363,13 +1665,22 @@ if (hasUrlColors || shown.length === 1) {
   applyColors(document.documentElement, { ...(shown.length === 1 ? chartColors(shown[0]) : {}), ...urlColors }, isDark)
 }
 const root = document.getElementById('charts')
-for (const c of shown) {
+shown.forEach((c, idx) => {
   const sec = el('section', 'chart')
   if (!hasUrlColors && shown.length > 1) applyColors(sec, chartColors(c), isDark)
-  if (c.kind) sec.append(kindBadge(c.kind))
-  sec.append(el('h1', '', c.title), el('p', 'sub', c.sub))
+
+  const figNum = c.fig ?? `FIG. ${String(idx + 1).padStart(2, '0')}`
+  const railLabel = c.rail ?? (typeof c.kind === 'string' ? (KIND_ICONS[c.kind]?.label ?? c.kind) : (c.kind?.label ?? c.type))
+  const rail = el('header', 'fig-rail')
+  const leftHtml = `<span class="fig-rail-left"><span class="fig-rail-num">${figNum}</span><span>/ ${railLabel}</span></span>`
+  const rightHtml = c.railMetric ? `<span class="fig-rail-metric${c.railMetricQuiet ? ' quiet' : ''}">${c.railMetric}</span>` : ''
+  rail.innerHTML = leftHtml + rightHtml
+  sec.append(rail)
+
   const plot = el('div', 'plot ' + c.type)
-  if (c.type === 'reduction') {
+  if (c.type === 'curve') {
+    plot.append(curveChart(c))
+  } else if (c.type === 'reduction') {
     plot.append(reductionChart(c))
   } else if (c.type === 'grouped') {
     plot.append(groupedChart(c))
@@ -1400,7 +1711,15 @@ for (const c of shown) {
     items.forEach(r => plot.append(barsRow(c, r, max, total)))
   }
   sec.append(plot)
-  if (c.note) sec.append(el('p', 'note', c.note))
+
+  const footer = el('footer', 'fig-footer')
+  footer.append(el('h1', 'fig-title', c.title))
+  const captionBody = c.note ?? c.sub ?? ''
+  if (c.lead || captionBody) {
+    footer.append(el('p', 'fig-caption', (c.lead ? `<strong>${c.lead}</strong> ` : '') + captionBody))
+  }
+  sec.append(footer)
+
   if (c.facts) {
     const facts = el('div', 'facts')
     c.facts.forEach(f => {
@@ -1412,15 +1731,10 @@ for (const c of shown) {
   }
   if (c.method) sec.append(el('p', 'method', c.method))
   root.append(sec)
-}
+})
 
 document.fonts.ready.then(() => {
-  document.querySelectorAll('text.delta').forEach(t => {
-    if (t.getAttribute('x') - t.getComputedTextLength() >= Number(t.dataset.left)) return
-    t.setAttribute('x', t.dataset.left)
-    t.setAttribute('text-anchor', 'start')
-  })
-  document.body.dataset.fonts = document.fonts.check('16px "Inter"') && document.fonts.check('16px "Geist Mono"')
+  document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })
 </script>

@@ -8,18 +8,20 @@ Decide in order: **claim -> data -> transform -> form -> encoding -> scales -> g
 
 ## Transform data to match the claim
 
+- **Conceptual or comparative two-curve shift ("X peaks then narrows as Y absorbs it"):** use `curve` (Fritsch–Carlson monotone cubic splines with zero overshoot, `0.15 @ 12px` stippled floor under the lower curve, `6.5%` accent band between curves, `1.5px` dashed accent upper curve + solid muted lower curve, hollow vertex rings, and optional peak drop-line). When conceptual rather than measured, include `lead: 'Illustrative, not measured.'`.
+- **Before/after reduction across 1..N items:** use `reduction` (**Shared · Line** on **Span · Above**): full-width bars (`plotX0 = 0`), no bar dots, `6.5%` accent retained bar + `0.15 @ 12px` stippled vacated span, edge-anchored `after`, `−delta (−%)`, and `before` directly above the bar edges, sharing one line with the untruncated row name and auto-lifting the name only when a long identifier or narrow retained bar would collide.
 - **"X got 3x faster" or cross-unit growth:** use `indexed` (each series normalized to its own baseline with a dashed `1x` rule).
 - **"X is 38% of Y":** use `stacked` (claimed part first so it shares the zero baseline) or `bars` with `share: true`.
-- **"N% finish within X":** use `cumulative` (cumulative share curve, optional `scale: 'log'`, with a dashed rule at `N%` and labeled crossing point).
+- **"N% finish within X":** use `cumulative` (smooth monotone cumulative share curve, optional `scale: 'log'`, stippled baseline floor, `6.5%` shaded improvement band, dashed `N%` rule, and hollow crossing rings).
 - **Small sample distribution (<30 runs):** use `strip` so every individual measurement shows alongside the median rather than hiding spread.
 - **How a number is derived (cost, memory budget, capacity):** use `ledger` (one term per row, operator, tabular value, source/assumption, `=` subtotals; supports side-by-side before/after).
 - **Comparing options on attributes:** use `matrix` (up to 4 columns, only differing rows shown + omitted identical count, accent text only on winning cells).
-- **Two measures per item / tradeoff:** use `scatter` (direct point labels, optional before->after vectors).
-- **Unequal group sizes:** plot a rate per unit and name the denominator in the subtitle.
-- **Step-by-step budget or PR stack:** use `waterfall` so each change's contribution and any regression add up visually from `before` to `after`.
+- **Two measures per item / tradeoff:** use `scatter` (stippled safe-budget zone below `yRule` or left of `xRule`, hollow rings, direct point labels, optional smooth dashed `1.5px` before->after vectors).
+- **Unequal group sizes:** plot a rate per unit and name the denominator in the caption.
+- **Step-by-step budget or PR stack:** use `waterfall` (stippled `before` baseline, `6.5%` accent dashed saving steps, Crimson regression step, solid `1.5px` accent `after` column, dotted connectors, zero bar dots).
 - **Utilization vs headroom (`used <= requested <= allocatable`):** use `timeseries` with `envelope` instead of stacking non-additive quantities.
 
-Never use pies, donuts, bubbles, treemaps, dual y axes, smoothed curves, or 3D. Position and length carry comparisons; color only highlights the claim or separates stages.
+Never use pies, donuts, bubbles, treemaps, dual y axes, overshooting splines, or 3D. Use monotone cubic splines (`computeMonotoneSegments`) only on `curve` and `cumulative`, never on noisy telemetry traces (`timeseries`, `indexed`). Position and length carry comparisons; color highlights the claim or separates stages.
 
 ## Scales and direct labels
 
@@ -45,7 +47,7 @@ Use for tight before/after structural diffs. Name the single construction relati
 
 ### Drafting rules
 
-- **Stroke hierarchy (never thick borders):** active/result `1.5px` `--accent` (`0.08` fill), retained neutral `1.25px` `--ink` (`0.85` opacity), secondary/before `1.25px` `--ink` (`0.4` opacity, `--base-fill`), projection guides `1px` `--ink` (`0.18` opacity) with **8px clearance** from shapes, vacated regions `1.25px` `4 5` dash + 1:1 diagonal hatch.
+- **Stroke hierarchy (never thick borders):** active/result `1.5px` `--accent` (`6.5%` fill), retained neutral `1.25px` `--ink` (`0.85` opacity), secondary/before `1.25px` `--ink` (`0.4` opacity, `--base-fill`), projection guides `1px` `--ink` (`0.18` opacity) with **8px clearance** from shapes, vacated regions `1.25px` `4 5` dash + `0.15 @ 12px` dot-matrix stipple.
 - **Transfer arrows:** `1.25px`, `4 5` dash, open 45 deg arrowhead, orthogonal elbows with rounded corners (`Q`) so every arrowhead enters strictly vertically or horizontally. Never draw arrows for unchanged parts; use projection guides.
 - **Dimensions:** split dimension lines with open `<` `>` arrowheads only for totals or multi-part spans not already labeled by a single box. Never draw unlabeled dimension arrows or corner ticks.
 - **Timelines (`templates/timeline.html`):** one shared axis of stage boxes; adjacent `set` and `broken` regions merge into one outlined run, with hatching only over broken intervals. Cleared intervals use dashed outlines. Event guides stay 8px clear of bars and text.

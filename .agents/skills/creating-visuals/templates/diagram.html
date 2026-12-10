@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('file://{{FONTS}}/Inter.ttf'); }
+  @font-face { font-family: 'Geist'; font-weight: 100 900; src: url('file://{{FONTS}}/Geist.ttf'); }
   @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
 
   :root {
@@ -22,7 +22,7 @@
     --success: #5B7457;
     --warning: #906102;
     --coral: #B1432C;
-    --sans: 'Inter', sans-serif;
+    --sans: 'Geist', sans-serif;
     --mono: 'Geist Mono', monospace;
   }
   [data-theme="dark"] {
@@ -119,14 +119,14 @@
   <div class="diagram">
     <svg viewBox="0 0 936 452" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <pattern id="hatch-accent" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="12" stroke="var(--accent)" stroke-width="1.25" stroke-opacity="0.22"/>
+        <pattern id="hatch-accent" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="6" r="1.15" fill="var(--accent)" fill-opacity="0.22"/>
         </pattern>
-        <pattern id="hatch-neutral" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="12" stroke="var(--ink)" stroke-width="1" stroke-opacity="0.11"/>
+        <pattern id="hatch-neutral" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="6" r="1.15" fill="var(--ink)" fill-opacity="0.15"/>
         </pattern>
-        <pattern id="hatch-worse" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="12" stroke="var(--worse)" stroke-width="1.25" stroke-opacity="0.24"/>
+        <pattern id="hatch-worse" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="6" r="1.15" fill="var(--worse)" fill-opacity="0.26"/>
         </pattern>
       </defs>
 
@@ -239,7 +239,7 @@
       if (resolved[key]) document.documentElement.style.setProperty('--' + key, resolved[key])
     }
     document.fonts.ready.then(() => {
-      document.body.dataset.fonts = document.fonts.check('16px "Inter"') && document.fonts.check('16px "Geist Mono"')
+      document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
       document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
     })
   </script>

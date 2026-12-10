@@ -10,7 +10,7 @@ set -eu
 case "$1" in *\?*) file="${1%%\?*}" query="?${1#*\?}" ;; *) file="$1" query="" ;; esac
 src="$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"
 
-# Inter and Geist Mono come from the Google Fonts repository and are cached after the first run.
+# Geist and Geist Mono come from the Google Fonts repository and are cached after the first run.
 fonts_dir="${XDG_CACHE_HOME:-$HOME/.cache}/creating-visuals/fonts"
 gf="https://raw.githubusercontent.com/google/fonts/main/ofl"
 mkdir -p "$fonts_dir"
@@ -19,7 +19,7 @@ fetch() { # <file> <url>
   curl -fsSL --retry 2 -o "$fonts_dir/$1.part" "$2" && mv "$fonts_dir/$1.part" "$fonts_dir/$1" \
     || { rm -f "$fonts_dir/$1.part"; echo "could not download $1 from Google Fonts" >&2; exit 1; }
 }
-fetch Inter.ttf "$gf/inter/Inter%5Bopsz,wght%5D.ttf"
+fetch Geist.ttf "$gf/geist/Geist%5Bwght%5D.ttf"
 fetch GeistMono.ttf "$gf/geistmono/GeistMono%5Bwght%5D.ttf"
 
 # Templates reference fonts as file://{{FONTS}}/...; fill in the cache path on a throwaway copy.
@@ -54,7 +54,7 @@ fonts="$(printf '%s' "$dom" | sed -n 's/.*data-fonts="\([a-z]*\)".*/\1/p' | head
 error="$(printf '%s' "$dom" | sed -n 's/.*data-error="\([^"]*\)".*/\1/p' | head -1)"
 [ -z "$error" ] || { echo "page refused to render: $error" >&2; exit 1; }
 [ -n "$height" ] || { echo "page never set body[data-height]" >&2; exit 1; }
-[ "$fonts" = "true" ] || { echo "Inter or Geist Mono did not load" >&2; exit 1; }
+[ "$fonts" = "true" ] || { echo "Geist or Geist Mono did not load" >&2; exit 1; }
 
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files \
   --user-data-dir="$profile" \

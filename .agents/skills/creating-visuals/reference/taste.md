@@ -6,12 +6,12 @@ Visual rules for a calm still image. Every rule carries its why so it generalize
 
 - **Supporting chrome recedes; only the claim is at full strength.** Ticks, gridlines, and notes use `--muted` and smaller type; titles, highlighted marks, and values use `--ink` or `--accent`.
   Why: an image read in 30 seconds in Slack cannot split attention between axes and the finding.
-- **Build hierarchy from lightness first, then size, then weight.** Two neutral text levels (`--ink`, `--muted`), weight `600` only on the title; `--muted` still clears 4.5:1 contrast.
+- **Build hierarchy from lightness first, then size, then weight.** Two neutral text levels (`--ink`, `--muted`), weight `500` on titles and highlighted mono values; `--muted` still clears 4.5:1 contrast.
   Why: contrast holds up when Slack or Jira scales the PNG down.
-- **Structure is felt, not seen.** Use whitespace and shared left edges first, hairline rules (`--line`) second, surfaces (`--surface`) only for real containers like code lines, architecture modules, or group boundaries. Never box a chart.
-  Why: borders multiply noise and compete with data marks.
-- **Unboxed metric glyphs only.** When tagging a metric domain (`CPU`, `Memory`, `I/O`, `Latency`, `Cost`), use an unboxed 16px 1.35px-stroke glyph + sentence-case label above the title, never a bordered pill or uppercase eyebrow.
-  Why: pills read as interactive buttons on a static image; uppercase eyebrows shout over the claim.
+- **Structure is felt, not seen.** Charts open with one top hairline figure rail (`FIG. 01 / SUBJECT`) over a `1px` `--line` separator, let the plot lead immediately, and close with a hairline-separated bottom title + caption block (`68ch`). Never box a chart.
+  Why: the figure stands as the primary object instead of competing with a stacked banner header, and borders never compete with data marks.
+- **Spaced uppercase Geist Mono is reserved strictly for instrumentation.** Use tracked uppercase mono (`10.5–11.5px`, `0.08em–0.14em` tracking) only on top `FIG.` rails, axis footers (`MODEL GENERATION →`), stipple-region tags (`ABSORBED INTO WEIGHTS`), and peak callouts. Keep all prose, titles, and ordinary data labels in sentence case.
+  Why: instrumentation tags read as architectural coordinates without shouting over the title or prose.
 
 ## Color and marks
 
@@ -21,15 +21,16 @@ Base palette drawn from the Paper / Stone / Slate / Graphite / Blue / Sky / Cora
 - **Dark theme (`?theme=dark` or `DATA.theme = 'dark'`): Graphite 900 canvas (`#1F1E1C`).** Uses pastel Blue (`oklch(0.75 0.11 255)`, 7.50:1) and `400`-level semantic accents (`#6BA8D9`, `#EC7E65`, `#90AA8D`, `#F17771`) so strokes and text stay readable (>6.4:1) without neon glare. Icon tiles stay white (`#FFFFFF`) so brand marks keep their real colors.
 - **AA-checked accent ramps.** On light `#FAF9F5`, soft Blue (`oklch(0.55 0.14 255)`) clears 4.64:1; the other text-bearing accents use their `600` shades (`Sky 600` 4.98:1, `Crimson 600` 5.01:1, `Sage 600` 4.88:1, `Coral 600` 5.37:1, `Amber 600` 5.12:1). Keep the light Blue at this lightness for readable labels; pastel fills come from tinting it against the canvas.
 - **One hue, one meaning.** `--accent` (soft Blue) carries the primary claim; `--stage-next` (Sky) marks a second measured stage; `--success` (Sage) marks healthy/pass states in flows; `--warning` (Amber) marks caution/retry; `--worse` (Crimson) is strictly for regressions or broken states.
-- **Grounded baselines, light-tinted claims.** Baseline (`before`) bars fill with `--base-fill` (`#EFEBE2` light / `#2B2A27` dark) and a `1.25px` `0.4`-opacity ink outline; changed bars use a `1.5px` stroke and `9%` tint. Every bar uses a `4px` corner radius.
-  Why: hollow transparent baselines read unfinished on the warm off-white canvas, while solid fills overpower direct value labels and hide projection guides.
-- **Hatch only removed or broken spans at 1:1 pixels.** Never hatch rankings or healthy runs.
-  Why: hatching isolates vacated work or broken intervals without introducing another hue.
+- **Unified stroke, tint, and stipple grammar.**
+  - **Dot-matrix stipple (`0.15` opacity, `12px` pitch, `r=1.15`):** fills background, baseline, absorbed-floor, vacated-span, and safe-budget regions (`chart.html`, `timeline.html`, `diagram.html`), replacing diagonal 45° hatching.
+  - **`6.5%` accent band/fill:** soft wash on active lift bands (`curve`, `cumulative`), retained result bars (`reduction`, `waterfall`), and savings steps.
+  - **`1.5px` crisp strokes (`vector-effect: non-scaling-stroke`):** `1.5px` dashed `--accent` for primary comparative curves (`curve`, `cumulative`), savings steps (`waterfall`), and improvement vectors (`scatter`); `1.35px` solid `--muted` for baseline trajectories; `1.5px` solid `--accent` for retained bars (`3px` radius).
+  - **Hollow circular ring markers (`fill: var(--bg)`, `1.5px` stroke):** mark vertices, endpoints, and threshold/peak anchors on curves and scatter plots. Never place dots on bar ends (`reduction`, `waterfall`, `stacked`, `grouped`, `columns`).
 
 ## Typography
 
-- **Inter (variable `opsz`) + Geist Mono at `0.94em`.** Tracking scales with size (`-0.022em` at 34px, `-0.011em` at 19px, `0` at 17px and below); leading scales inversely (`1.15` title, `1.45` body/notes).
-  Why: Geist Mono's x-height (`0.530`) is wider than Inter (`0.546`); `0.94em` stops inline identifiers from reading oversized.
+- **Geist Sans + Geist Mono at `0.94em`.** Titles use `Geist` `500` (`24px/1.24`, `-0.025em` tracking, `text-wrap: balance`); body captions use `Geist` `400` (`15.5px/1.54`, `max-width: 68ch`, `text-wrap: pretty`); ticks, values, and instrumentation rails use `Geist Mono`.
+  Why: Geist Sans and Geist Mono share optical proportions and x-height, giving charts and prose one cohesive editorial voice.
 - **Tabular numerals everywhere digits align; real minus `−` (`\u2212`); mono ligatures off.** Always set `font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0` (never `font-variant-ligatures`, which `font:` shorthands reset).
   Why: columns compare cleanly only with tabular digits, and ligatures turn `->` into an arrow that misquotes code.
 
@@ -57,4 +58,4 @@ Base palette drawn from the Paper / Stone / Slate / Graphite / Blue / Sky / Cora
 
 Keep the warm off-white (light) and Graphite 900 (dark) bases locked; swap theme with `?theme=dark` (or `DATA.theme = 'dark'`) and optionally swap accent tokens via `?accent=<alias-or-css>` or `DATA.colors`:
 
-- **Built-in theme-aware aliases:** `blue` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `ft` (coral + sky + deep crimson), plus legacy `peach`, `green`, `teal`. Any raw CSS color also works directly.
+- **Built-in theme-aware aliases:** `blue` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `ft` (coral + sky + deep crimson), `mono` (achromatic ink), plus legacy `peach`, `green`, `teal`. Any raw CSS color also works directly.
