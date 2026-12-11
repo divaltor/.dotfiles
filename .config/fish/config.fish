@@ -25,6 +25,10 @@ if type -q bat
     alias cat bat
 end
 
+if type -q bgrep
+    alias rg bgrep
+end
+
 if type -q eza
     alias ls 'eza --long --icons --classify --all --header --git --no-user --tree --level 1'
     alias ll ls
