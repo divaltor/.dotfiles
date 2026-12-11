@@ -17,61 +17,57 @@ fish_add_path "$HOME/.local/bin"
 
 if status is-interactive
     mise activate fish | source
-else
-    mise activate fish --shims | source
-    # Shims mode skips mise's [env] _.path, which puts the Blood fd, jq and awk first
-    fish_add_path --global --move --path $HOME/.config/mise/blood-bin
-end
 
-if type -q bat
-    alias cat bat
-end
+    if type -q bat
+        alias cat bat
+    end
 
-if type -q bgrep
-    alias rg bgrep
-end
+    if type -q bgrep
+        alias rg bgrep
+    end
 
-# Not on PATH for agents like fd, jq and awk: bdu takes none of du's flags
-if type -q bdu
-    alias du bdu
-end
+    if type -q eza
+        alias ls 'eza --long --icons --classify --all --header --git --no-user --tree --level 1'
+        alias ll ls
+    end
 
-if type -q eza
-    alias ls 'eza --long --icons --classify --all --header --git --no-user --tree --level 1'
-    alias ll ls
+    if type -q nvim
+        alias vim nvim
+    end
+
+    if type -q lazygit
+        alias lg lazygit
+    end
+
+    if type -q lazydocker
+        alias ld lazydocker
+    end
+
+    if type -q helix
+        alias hx helix
+    end
+
+    if type -q starship
+        starship init fish | source
+    end
+
+    if type -q zoxide
+        zoxide init fish | source
+    end
+
+    if type -q z
+        alias cd z
+    end
+
+    if type -q opencode2
+        alias opencode opencode2
+    end
+else if not string match -q "$HOME/.local/share/mise/installs/*" -- $PATH
+    mise env -s fish | source
 end
 
 if type -q nvim
-    alias vim nvim
     set -U -x EDITOR nvim
-end
-
-if type -q lazygit
-    alias lg lazygit
-end
-
-if type -q lazydocker
-    alias ld lazydocker
-end
-
-if type -q helix
-    alias hx helix
-end
-
-if type -q starship
-    starship init fish | source
-end
-
-if type -q zoxide
-    zoxide init fish | source
-end
-
-if type -q z
-    alias cd z
-end
-
-if type -q opencode2
-    alias opencode opencode2
 end
 
 if type -q yt-dlp
@@ -149,7 +145,6 @@ end
 source ~/.orbstack/shell/init2.fish 2>/dev/null || :
 
 fish_add_path "/Users/divaltor/.bun/bin"
-fish_add_path $HOME/.local/bin
 
 set -U -x DO_NOT_TRACK 1
 
