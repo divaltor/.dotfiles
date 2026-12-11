@@ -178,7 +178,7 @@
     owner: root
     group: root
     mode: "0644"
-  register: amp_bgrep_archive
+  register: amp_runner_bgrep_archive
 
 - name: Install bgrep
   ansible.builtin.unarchive:
@@ -190,7 +190,7 @@
     group: root
     mode: "0755"
   # Check mode does not download, so a new archive is not there to inspect yet.
-  when: not (ansible_check_mode and amp_bgrep_archive is changed)
+  when: not (ansible_check_mode and amp_runner_bgrep_archive is changed)
 
 # Debian's ~/.bashrc sources ~/.bash_aliases in interactive shells only. Direct
 # exec and `bash -c` still run /usr/bin/rg, since bgrep is not fully compatible.
