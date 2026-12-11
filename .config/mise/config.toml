@@ -1,6 +1,10 @@
 [settings]
 minimum_release_age = "0d"
 
+# fd, jq and awk resolve to the Blood builds for every process mise activates, agents included
+[env]
+_.path = ["{{ env.HOME }}/.config/mise/blood-bin"]
+
 [tools]
 mr-boxington = { version = "latest", workflow = "release.yml@refs/heads/main" }
 rust = { version = "latest", mr_boxington = true }
@@ -18,6 +22,7 @@ fzf = "latest"
 gh = "latest"
 go = "latest"
 hyperfine = "latest"
+jq = "latest"  # blood-bin/jq falls back to it for filters bjq can't compile
 lazygit = "latest"
 mole = "latest"
 neovim = "latest"
@@ -34,6 +39,13 @@ zoxide = "latest"
 "github:dmtrKovalenko/fff" = { version = "latest", asset_pattern = "fff-mcp-aarch64-apple-darwin" }
 "github:omlahore/RemoveMacAI" = "latest"
 "github:pgrundev/pgbot" = "latest"
+
+# Blood tools ship only from blood-lang.org; archives are named macos-arm64, linux-x86_64, linux-arm64
+"http:bgrep" = { version = "latest", url = 'https://blood-lang.org/releases/bgrep/v{{ version }}/bgrep-{{ version }}-{{ os() }}-{{ arch(x64="x86_64") }}.tar.gz', checksum_url = "https://blood-lang.org/releases/bgrep/v{{ version }}/SHA256SUMS.txt", version_list_url = "https://blood-lang.org/releases/bgrep/latest.json", version_json_path = ".version" }
+"http:bfd" = { version = "latest", url = 'https://blood-lang.org/releases/bfd/v{{ version }}/bfd-{{ version }}-{{ os() }}-{{ arch(x64="x86_64") }}.tar.gz', checksum_url = "https://blood-lang.org/releases/bfd/v{{ version }}/SHA256SUMS.txt", version_list_url = "https://blood-lang.org/releases/bfd/latest.json", version_json_path = ".version" }
+"http:bdu" = { version = "latest", url = 'https://blood-lang.org/releases/bdu/v{{ version }}/bdu-{{ version }}-{{ os() }}-{{ arch(x64="x86_64") }}.tar.gz', checksum_url = "https://blood-lang.org/releases/bdu/v{{ version }}/SHA256SUMS.txt", version_list_url = "https://blood-lang.org/releases/bdu/latest.json", version_json_path = ".version" }
+"http:bjq" = { version = "latest", url = 'https://blood-lang.org/releases/bjq/v{{ version }}/bjq-{{ version }}-{{ os() }}-{{ arch(x64="x86_64") }}.tar.gz', checksum_url = "https://blood-lang.org/releases/bjq/v{{ version }}/SHA256SUMS.txt", version_list_url = "https://blood-lang.org/releases/bjq/latest.json", version_json_path = ".version" }
+"http:bawk" = { version = "latest", url = 'https://blood-lang.org/releases/bawk/v{{ version }}/bawk-{{ version }}-{{ os() }}-{{ arch(x64="x86_64") }}.tar.gz', checksum_url = "https://blood-lang.org/releases/bawk/v{{ version }}/SHA256SUMS.txt", version_list_url = "https://blood-lang.org/releases/bawk/latest.json", version_json_path = ".version" }
 
 # No native recipe, so these come from conda-forge
 "conda:btop" = "latest"       # aqua:aristocratos/btop is Linux-only
