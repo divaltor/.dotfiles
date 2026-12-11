@@ -19,6 +19,8 @@ if status is-interactive
     mise activate fish | source
 else
     mise activate fish --shims | source
+    # Shims mode skips mise's [env] _.path, which puts the Blood fd, jq and awk first
+    fish_add_path --global --move --path $HOME/.config/mise/blood-bin
 end
 
 if type -q bat
@@ -27,6 +29,11 @@ end
 
 if type -q bgrep
     alias rg bgrep
+end
+
+# Not on PATH for agents like fd, jq and awk: bdu takes none of du's flags
+if type -q bdu
+    alias du bdu
 end
 
 if type -q eza
