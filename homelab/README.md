@@ -133,10 +133,9 @@ OpenCode state. The account has passwordless `sudo` access and user lingering
 enabled so runner setup can install packages and manage services like an Orb.
 It installs the standard Orb toolset, current Node.js LTS, Amp, OpenCode V2,
 Bun, pnpm, Yarn, uv, and agent-browser releases, plus bgrep pinned by version
-and SHA-256 in `group_vars/all.yml`. Interactive Bash for `amp` aliases `rg` to
-`bgrep` through a managed block in `~/.bash_aliases`; `command rg` bypasses it.
-Aliases do not apply to `bash -c` or direct exec, so agent tools that run `rg`
-still get Debian's ripgrep.
+and SHA-256 in `group_vars/all.yml`. `/usr/local/bin/rg` links to `bgrep` and
+comes first on PATH, so shells, scripts, and agent tools that run `rg` get
+bgrep. Run `/usr/bin/rg` for Debian's ripgrep where bgrep is not compatible.
 
 The `amp-runner-update.timer` runs `amp update` as `amp` daily at 04:00 VM
 local time, with up to 15 minutes of jitter, and catches up after downtime.
