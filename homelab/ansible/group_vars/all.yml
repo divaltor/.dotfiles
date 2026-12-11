@@ -252,6 +252,9 @@ amp_github_ssh_key: "{{ lookup('ansible.builtin.pipe', 'op read ' ~ (amp_github_
 amp_workspace_device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
 websocat_version: 1.14.1
 websocat_sha256: 66f8dd3a0394761556339117f8bb5123bddefd44e087af2a72ec22b0bd08d514
+bgrep_version: 0.1.7
+# linux-x86_64 (x86-64-v3) archive from https://blood-lang.org/releases/bgrep/v0.1.7/SHA256SUMS.txt
+bgrep_sha256: 586cddd2dbc54117ced66a79bc00991a5af8ebf37966ae2d01c52ecd222769fe
 
 # Common packages
 common_packages:
