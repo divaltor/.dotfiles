@@ -169,39 +169,53 @@
     group: root
     mode: "0755"
 
-# The x86-64-v3 build needs AVX2, which Opera gets from its host CPU type.
-- name: Download bgrep
+# The x86-64-v3 builds need AVX2, which Opera gets from its host CPU type.
+- name: Download Blood tools
   ansible.builtin.get_url:
-    url: "https://blood-lang.org/releases/bgrep/v{{ bgrep_version }}/bgrep-{{ bgrep_version }}-linux-x86_64.tar.gz"
-    dest: "/var/cache/bgrep-{{ bgrep_version }}-linux-x86_64.tar.gz"
-    checksum: "sha256:{{ bgrep_sha256 }}"
+    url: "https://blood-lang.org/releases/{{ item.name }}/v{{ item.version }}/{{ item.name }}-{{ item.version }}-linux-x86_64.tar.gz"
+    dest: "/var/cache/{{ item.name }}-{{ item.version }}-linux-x86_64.tar.gz"
+    checksum: "sha256:{{ item.sha256 }}"
     owner: root
     group: root
     mode: "0644"
-  register: amp_runner_bgrep_archive
+  loop: "{{ blood_tools }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+  register: amp_runner_blood_archives
+  tags: [blood_tools]
 
-- name: Install bgrep
+- name: Install Blood tools
   ansible.builtin.unarchive:
-    src: "/var/cache/bgrep-{{ bgrep_version }}-linux-x86_64.tar.gz"
+    src: "/var/cache/{{ item.item.name }}-{{ item.item.version }}-linux-x86_64.tar.gz"
     dest: /usr/local/bin
     remote_src: true
-    include: [bgrep]
+    include: ["{{ item.item.name }}"]
     owner: root
     group: root
     mode: "0755"
+  loop: "{{ amp_runner_blood_archives.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
   # Check mode does not download, so a new archive is not there to inspect yet.
-  when: not (ansible_check_mode and amp_runner_bgrep_archive is changed)
+  when: not (ansible_check_mode and item is changed)
+  tags: [blood_tools]
 
-# /usr/local/bin precedes /usr/bin on PATH, so agents' rg runs bgrep;
-# /usr/bin/rg stays Debian's ripgrep. Without force, an existing file blocks this.
-- name: Point rg on PATH at bgrep
+# /usr/local/bin precedes /usr/bin on PATH, so agents' rg, fd and awk run Blood builds;
+# /usr/bin/{rg,awk} stay Debian's originals. Without force, an existing file blocks this.
+- name: Point rg, fd and awk on PATH at Blood tools
   ansible.builtin.file:
-    src: /usr/local/bin/bgrep
-    dest: /usr/local/bin/rg
+    src: "/usr/local/bin/{{ item.item.name }}"
+    dest: "/usr/local/bin/{{ item.item.link_as }}"
     state: link
     owner: root
     group: root
-  when: not (ansible_check_mode and amp_runner_bgrep_archive is changed)
+  loop: "{{ amp_runner_blood_archives.results }}"
+  loop_control:
+    label: "{{ item.item.link_as }} -> {{ item.item.name }}"
+  when:
+    - item.item.link_as is defined
+    - not (ansible_check_mode and item is changed)
+  tags: [blood_tools]
 
 - name: Install current JavaScript agent tools
   community.general.npm:
