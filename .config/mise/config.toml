@@ -1,7 +1,7 @@
 [settings]
 minimum_release_age = "0d"
 
-# fd, jq and awk resolve to the Blood builds for every process mise activates, agents included
+# fd and awk resolve to bfd and bawk via direct symlinks for every mise-activated process
 [env]
 _.path = ["{{ env.HOME }}/.config/mise/blood-bin"]
 
@@ -22,7 +22,7 @@ fzf = "latest"
 gh = "latest"
 go = "latest"
 hyperfine = "latest"
-jq = "latest"  # blood-bin/jq falls back to it for filters bjq can't compile
+jq = "latest"
 lazygit = "latest"
 mole = "latest"
 neovim = "latest"
