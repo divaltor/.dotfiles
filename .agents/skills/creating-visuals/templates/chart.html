@@ -1037,12 +1037,16 @@ function timeseriesChart(c) {
     ;(p.events ?? []).forEach(ev => {
       const xe = xOf(ev.at)
       s += `<line x1="${xe}" y1="${padT - 2}" x2="${xe}" y2="${padT + ph}" stroke="var(--ink)" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="3 3"/>`
-      s += `<text x="${xe - 6}" y="${padT + 10}" text-anchor="end" fill="var(--muted)" class="id" font-size="12">${ev.label}</text>`
+      s += `<text x="${xe - 6}" y="${padT + 10}" text-anchor="end" fill="var(--muted)" class="id ts-event" font-size="12">${ev.label}</text>`
     })
+
+    // Line labels carry their plot box; the fonts.ready pass measures them and shifts them inside it.
+    const fit = (x, y, anchor) =>
+      `x="${x}" y="${y}" text-anchor="${anchor}" data-fit="${padL + 2},${padT - 4},${W - padR - 2},${padT + ph - 4}"`
 
     ;(p.xTicks ?? []).forEach(([idx, lbl]) => {
       const anchor = idx === 0 ? 'start' : (idx === n - 1 ? 'end' : 'middle')
-      s += `<text x="${xOf(idx)}" y="${H - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="12.5">${lbl}</text>`
+      s += `<text class="xtick" x="${xOf(idx)}" y="${H - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="12.5">${lbl}</text>`
     })
 
     p.series.forEach(ser => {
@@ -1061,13 +1065,12 @@ function timeseriesChart(c) {
         const peakVal = Math.max(...ser.data), peakIdx = ser.data.indexOf(peakVal)
         const px = xOf(peakIdx), py = yOf(peakVal)
         s += `<circle cx="${px}" cy="${py}" r="3.5" fill="var(--bg)" stroke="${ser.color}" stroke-width="2"/>`
-        s += `<text x="${px + (ser.dx ?? 8)}" y="${py + (ser.dy ?? 4)}" text-anchor="${ser.anchor ?? 'start'}" fill="${ser.color}" class="id" font-size="12.5" font-weight="500" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round">${ser.peakLabel}</text>`
+        s += `<text ${fit(px + (ser.dx ?? 8), py + (ser.dy ?? 4), ser.anchor ?? 'start')} fill="${ser.color}" class="id" font-size="12.5" font-weight="500" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round">${ser.peakLabel}</text>`
       } else if (ser.steadyLabel) {
-        const ly = yOf(ser.data.at(-1))
-        s += `<text x="${W - padR - 2}" y="${ly + (ser.dy ?? -8)}" text-anchor="end" fill="${ser.color}" class="id" font-size="12" font-weight="500" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${ser.steadyLabel}</text>`
+        s += `<text ${fit(W - padR - 2, yOf(ser.data.at(-1)) + (ser.dy ?? -8), 'end')} fill="${ser.color}" class="id" font-size="12" font-weight="500" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${ser.steadyLabel}</text>`
       } else if (ser.label) {
         const peakVal = Math.max(...ser.data), peakIdx = ser.data.indexOf(peakVal)
-        s += `<text x="${xOf(peakIdx) + (ser.dx ?? 0)}" y="${yOf(peakVal) + (ser.dy ?? -7)}" text-anchor="${ser.anchor ?? 'middle'}" fill="${textColor(ser.color)}" class="id" font-size="12" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${ser.label}</text>`
+        s += `<text ${fit(xOf(peakIdx) + (ser.dx ?? 0), yOf(peakVal) + (ser.dy ?? -7), ser.anchor ?? 'middle')} fill="${textColor(ser.color)}" class="id" font-size="12" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${ser.label}</text>`
       }
     })
 
@@ -1734,6 +1737,31 @@ shown.forEach((c, idx) => {
 })
 
 document.fonts.ready.then(() => {
+  document.querySelectorAll('svg').forEach(svg => {
+    // Keep line labels inside the plot, then move each one below any event or line label it hits.
+    const placed = [...svg.querySelectorAll('text.ts-event')].map(t => t.getBBox())
+    const hits = (a, o) => a.x < o.x + o.width && o.x < a.x + a.width && a.y < o.y + o.height && o.y < a.y + a.height
+    svg.querySelectorAll('text[data-fit]').forEach(t => {
+      const [l, top, r, bottom] = t.dataset.fit.split(',').map(Number)
+      const b = t.getBBox()
+      let dx = b.x < l ? l - b.x : (b.x + b.width > r ? r - b.x - b.width : 0)
+      let dy = b.y < top ? top - b.y : (b.y + b.height > bottom ? bottom - b.y - b.height : 0)
+      for (const o of placed) {
+        const box = { x: b.x + dx, y: b.y + dy, width: b.width, height: b.height }
+        if (hits(box, o)) dy += o.y + o.height + 2 - box.y
+      }
+      dy = Math.min(dy, bottom - b.y - b.height)
+      t.setAttribute('x', Number(t.getAttribute('x')) + dx)
+      t.setAttribute('y', Number(t.getAttribute('y')) + dy)
+      placed.push(t.getBBox())
+    })
+    let right = -Infinity
+    svg.querySelectorAll('text.xtick').forEach(t => {
+      const b = t.getBBox()
+      if (b.x < right + 8) t.remove()
+      else right = b.x + b.width
+    })
+  })
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })
