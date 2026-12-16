@@ -12,13 +12,13 @@
 - Make top-level code read like a use case. Push parsing, process plumbing, and protocol details into the lowest module that owns them. Reject invalid cases first and keep the happy path flat.
 - Treat layers, interfaces, abstractions, and new files as costs. Add one only for an invariant, multiple implementations, existing duplication, or a boundary that hides complexity from its callers. Prefer deletion and the smallest root-cause fix in the lowest shared owner.
 - Before adding code, trace the existing flow and its callers. Reuse an established local pattern, the standard library, or an installed dependency before writing custom code.
-- Parse untrusted input once at the boundary into trusted domain values and make illegal states unrepresentable. Never weaken validation, data-loss protection, security, accessibility, or requested behavior to shrink a diff.
+- Parse untrusted input once at the boundary into trusted domain values and make illegal states unrepresentable. Use real parsers or serializers for structured formats—never regexes or ad hoc escaping—and avoid untyped dict/map side channels in internal APIs. Never weaken validation, data-loss protection, security, accessibility, or requested behavior to shrink a diff.
 - Preserve backward compatibility only for persisted data, shipped behavior, or external consumers. No speculative defenses, fallback shims, or unjustified type escapes.
 - Keep comments rare and explain why. Remove temporary artifacts, never commit secrets, and briefly flag a flawed design or nearby high-impact bug without expanding scope.
 
 # Verification
 
-- Separate scratch validation from kept tests: probe freely with temporary scripts or tests, delete them, and report what they showed. Keep a test only when requested or when it protects caller-visible behavior against a plausible regression.
+- Separate scratch validation from kept tests: probe freely with temporary scripts or tests, delete them, and report what they showed. Keep a test only when requested or when it protects caller-visible behavior against a plausible regression, not internal calls, logs, or impossible inputs.
 - For non-trivial logic, run the smallest focused test or runnable check that proves the changed behavior.
 - Report failed, skipped, or blocked checks honestly. Follow CI, builds, and background jobs the outcome depends on to completion.
 - Amp's GitHub app cannot be installed on the Financial-Times GitHub org. For Financial-Times repositories, never create Amp GitHub subscriptions or suggest installing its integration; check CI and reviews with `gh pr checks` and `gh pr view` instead.
