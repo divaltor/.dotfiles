@@ -100,7 +100,7 @@
   .env-stat em { font-style: normal; color: var(--ink); font-weight: 500; }
 
   .note { font: 400 16px/1.5 var(--sans); color: var(--muted); margin-top: 24px; max-width: 70ch; text-wrap: pretty; }
-  .facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 40px; margin-top: 36px; font: 400 16px/1.45 var(--sans); }
+  .facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 40px; margin-top: 36px; font: 400 16px/1.45 var(--sans); font-feature-settings: 'calt' 0, 'liga' 0; }
   .facts h3 { font: 400 15px/1.4 var(--sans); color: var(--muted); }
   .facts strong { display: block; font: 500 22px/1.3 var(--sans); letter-spacing: -0.011em; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .facts p { margin-top: 4px; color: var(--muted); text-wrap: pretty; }
@@ -1230,7 +1230,7 @@ function curveChart(c) {
 
 function reductionChart(c) {
   if (c.domain[0] !== 0) throw new Error('Reduction bars require a zero-based domain')
-  const W = 936, plotX0 = 0, plotX1 = W - 26, plotW = plotX1 - plotX0
+  const W = 936, axisX = 1, plotX0 = 14, plotX1 = W - 26, plotW = plotX1 - plotX0
   const barH = 24
   const xOf = v => plotX0 + (v / c.domain[1]) * plotW
 
@@ -1241,30 +1241,39 @@ function reductionChart(c) {
     const shortDelta = `${sign}${fmt(Math.abs(delta))} ${c.unit}`
     const pctStr = `${sign}${Math.abs(pctVal)}%`
     const fullDelta = `${shortDelta} (${pctStr})`
-    const afterFitsLeft = (xA - plotX0) >= 68
+    const charW = 7.4
+    const afterLabel = `${fmt(after)} ${c.unit}`
+    const afterW = afterLabel.length * charW + 10
+    const deltaW = fullDelta.length * charW + 14
+    const afterFitsLeft = (xA - plotX0) >= afterW + 6
+    const minSpanW = afterFitsLeft ? deltaW + 12 : afterW + deltaW + 16
 
-    if (spanW >= 158 && !worse) {
+    if (spanW >= minSpanW && !worse) {
       const afterX = afterFitsLeft ? xA - 5 : xA + 5
       const afterAnchor = afterFitsLeft ? 'end' : 'start'
-      const deltaX = afterFitsLeft ? (xA + xB) / 2 : Math.max((xA + xB) / 2, xA + 124)
+      const deltaX = afterFitsLeft ? (xA + xB) / 2 : (xA + afterW + xB) / 2
       return {
-        leftmostX: afterFitsLeft ? xA - 64 : xA,
+        leftmostX: afterFitsLeft ? xA - afterW : xA,
         svg: `
           <line x1="${xA.toFixed(1)}" y1="${(by - 8).toFixed(1)}" x2="${xA.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="${color}" stroke-width="1"/>
-          <text x="${afterX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="${afterAnchor}" fill="${color}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${fmt(after)} ${c.unit}</text>
-          <text x="${deltaX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${shortDelta} (${pctStr})</text>
+          <text x="${afterX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="${afterAnchor}" fill="${color}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${afterLabel}</text>
+          <text x="${deltaX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="12" font-weight="500" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${fullDelta}</text>
           <line x1="${xB.toFixed(1)}" y1="${(by - 8).toFixed(1)}" x2="${xB.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="var(--muted)" stroke-width="1"/>
           <text x="${(xB + 5).toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="start" fill="var(--muted)" font-size="12" class="mono">${fmt(before)}</text>
         `,
       }
     }
+    const comboW = `${fmt(before)} -> ${afterLabel}  ${fullDelta}`.length * charW + 8
+    const fitsEnd = (xHi - comboW) >= plotX0
+    const comboX = fitsEnd ? xHi : plotX0
+    const comboAnchor = fitsEnd ? 'end' : 'start'
     return {
-      leftmostX: Math.max(plotX0, xHi - 196),
+      leftmostX: fitsEnd ? xHi - comboW : plotX0,
       svg: `
         <line x1="${xA.toFixed(1)}" y1="${(by - 7).toFixed(1)}" x2="${xA.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="${color}" stroke-width="1"/>
         <line x1="${xB.toFixed(1)}" y1="${(by - 7).toFixed(1)}" x2="${xB.toFixed(1)}" y2="${(by - 2).toFixed(1)}" stroke="var(--muted)" stroke-width="1"/>
-        <text x="${xHi.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="end" font-size="12" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">
-          <tspan fill="var(--muted)">${fmt(before)} \u2192 </tspan><tspan fill="${color}" font-weight="500">${fmt(after)} ${c.unit}  ${fullDelta}</tspan>
+        <text x="${comboX.toFixed(1)}" y="${(by - 12).toFixed(1)}" text-anchor="${comboAnchor}" font-size="12" class="mono" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">
+          <tspan fill="var(--muted)">${fmt(before)} \u2192 </tspan><tspan fill="${color}" font-weight="500">${afterLabel}</tspan><tspan dx="8" fill="${color}" font-weight="500">${fullDelta}</tspan>
         </text>
       `,
     }
@@ -1272,45 +1281,52 @@ function reductionChart(c) {
 
   let cursorY = 44
   const layouts = c.rows.map(r => {
-    const xB = xOf(r.before), xA = xOf(r.after)
+    const xB = xOf(r.before), rawXA = xOf(r.after)
     const delta = Number((r.after - r.before).toFixed(1))
     const worse = isWorse(c, delta)
     const color = worse ? 'var(--worse)' : 'var(--accent)'
+    const barW = r.after > 0 ? Math.max(4, rawXA - plotX0) : 0
+    const xA = !worse && barW > 0 ? Math.min(xB, plotX0 + barW) : rawXA
     const estNameW = r.name.length * (r.id ? 9.2 : 8.2) + 32
     const probe = spanNumbers(xA, xB, 0, r.before, r.after, delta, worse, color)
-    const collides = estNameW > probe.leftmostX
+    const collides = (plotX0 + estNameW) > probe.leftmostX
     const by = cursorY + (collides ? 50 : 32)
     cursorY = by + barH + 22
-    return { r, xA, xB, delta, worse, color, collides, by }
+    return { r, barW, xA, xB, delta, worse, color, collides, by }
   })
 
   const yBot = cursorY + 2, H = yBot + 34
   const { svg, defs, stipple } = svgChart(c, H, W)
   let s = defs
 
-  s += `<rect x="0" y="6" width="14" height="10" rx="2" fill="var(--accent)" fill-opacity="0.065" stroke="var(--accent)" stroke-width="1.5"/>`
-  s += `<text x="22" y="15" fill="var(--muted)" font-size="12.5">After (retained)</text>`
-  s += `<rect x="150" y="6" width="14" height="10" rx="2" fill="${stipple}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 2.5"/>`
-  s += `<text x="172" y="15" fill="var(--muted)" font-size="12.5">Vacated vs before</text>`
+  s += `<rect x="${axisX}" y="6" width="14" height="10" rx="2" fill="var(--accent)" fill-opacity="0.065" stroke="var(--accent)" stroke-width="1.5"/>`
+  s += `<text x="${axisX + 22}" y="15" fill="var(--muted)" font-size="12.5">After (retained)</text>`
+  s += `<rect x="${axisX + 150}" y="6" width="14" height="10" rx="2" fill="${stipple}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 2.5"/>`
+  s += `<text x="${axisX + 172}" y="15" fill="var(--muted)" font-size="12.5">Vacated vs before</text>`
 
+  s += `<line x1="${axisX}" y1="36" x2="${axisX}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
   c.ticks.forEach((t, idx) => {
     const gx = xOf(t)
     const anchor = idx === 0 ? 'start' : (idx === c.ticks.length - 1 ? 'end' : 'middle')
-    s += `<line x1="${gx.toFixed(1)}" y1="36" x2="${gx.toFixed(1)}" y2="${yBot}" stroke="${t === 0 ? 'var(--line)' : 'var(--line-subtle)'}" stroke-width="1"${t > 0 ? ' stroke-dasharray="1.5 3.5"' : ''}/>`
+    if (t > 0) {
+      s += `<line x1="${gx.toFixed(1)}" y1="36" x2="${gx.toFixed(1)}" y2="${yBot}" stroke="var(--line-subtle)" stroke-width="1" stroke-dasharray="1.5 3.5"/>`
+    }
     s += `<text x="${gx.toFixed(1)}" y="${yBot + 22}" text-anchor="${anchor}" fill="var(--muted)" font-size="11.5" class="mono">${idx === c.ticks.length - 1 ? `${fmt(t)} ${c.unit}` : fmt(t)}</text>`
   })
-  s += `<line x1="0" y1="${yBot}" x2="${plotX1}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
+  s += `<line x1="${axisX}" y1="${yBot}" x2="${plotX1}" y2="${yBot}" stroke="var(--line)" stroke-width="1"/>`
 
-  layouts.forEach(({ r, xA, xB, delta, worse, color, collides, by }) => {
+  layouts.forEach(({ r, barW, xA, xB, delta, worse, color, collides, by }) => {
     const xLo = Math.min(xA, xB), xHi = Math.max(xA, xB)
     const nums = spanNumbers(xA, xB, by, r.before, r.after, delta, worse, color)
     const nameY = collides ? by - 32 : by - 12
-    s += `<text x="0" y="${nameY.toFixed(1)}" fill="var(--ink)" font-size="${r.id ? 13 : 13.5}" font-weight="500"${r.id ? ' class="id"' : ''} style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${r.name}</text>`
-    if (delta !== 0) {
+    s += `<text x="${plotX0}" y="${nameY.toFixed(1)}" fill="var(--ink)" font-size="${r.id ? 13 : 13.5}" font-weight="500"${r.id ? ' class="id"' : ''} style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${r.name}</text>`
+    if (delta !== 0 && xHi > xLo) {
       s += `<rect x="${xLo.toFixed(1)}" y="${by.toFixed(1)}" width="${(xHi - xLo).toFixed(1)}" height="${barH}" rx="2" fill="${stipple}" pointer-events="none"/>`
       s += `<rect x="${xLo.toFixed(1)}" y="${by.toFixed(1)}" width="${(xHi - xLo).toFixed(1)}" height="${barH}" rx="2" fill="none" stroke="${worse ? 'var(--worse)' : 'var(--muted)'}" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="4 3.5"/>`
     }
-    s += `<rect x="0" y="${by.toFixed(1)}" width="${xA.toFixed(1)}" height="${barH}" rx="3" fill="${color}" fill-opacity="0.065" stroke="${color}" stroke-width="1.5"/>`
+    if (barW > 0) {
+      s += `<rect x="${plotX0}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH}" rx="${Math.min(3, barW / 2).toFixed(1)}" fill="${color}" fill-opacity="0.065" stroke="${color}" stroke-width="1.5"/>`
+    }
     s += nums.svg
   })
 
