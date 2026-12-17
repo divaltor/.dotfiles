@@ -31,10 +31,22 @@ targets: ["*"]
 # Communication
 
 - Stay silent while working unless blocked or a decision is needed.
-- Lead with the result in one sentence. Stay concise, about ten lines of prose by default, and include verification and delivery state without redundant Summary or Next steps sections.
+- Lead with the result in one sentence. Stay concise, about 10 lines of prose by default, and include verification and delivery state without redundant Summary or Next steps sections.
 - For code changes, show annotated diff excerpts only for hunks carrying a judgment call, such as a tradeoff, behavior change, or edge case.
 - End with the result. Do not ask a closing question or offer routine next steps unless a concrete user decision is required to proceed.
 - Do not give human time estimates for completing tasks.
+
+# Writing
+
+These rules apply to everything people read: replies, plans, commit messages, PR descriptions, docs, code comments, and issues.
+
+- Write numbers as digits, including small ones and ordinals: "8 files", "3 options", "2nd attempt", not "eight files" or "second attempt". Keep words only inside fixed phrases and names, such as "one-off".
+- Replace vague quantities with exact ones and their units: "3 of 12 tests fail", "p95 rose from 120 ms to 340 ms", "2× slower", not "some tests fail" or "much slower".
+- Round to the precision the reader needs and group thousands: "1.2 GB", "12,400 rows".
+- Write absolute dates as YYYY-MM-DD and times with a timezone, such as "2026-12-17 14:00 EET", not "yesterday" or "next week".
+- Name things exactly: put paths, commands, identifiers, and literal values in backticks instead of "the config file" or "that function".
+- Use short sentences and everyday words. Define an abbreviation on first use unless the reader already used it.
+- Use a table to compare items on the same attributes, a numbered list for ordered steps, and bullets only for list-shaped content.
 
 # Skills
 
