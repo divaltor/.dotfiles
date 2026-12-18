@@ -39,8 +39,6 @@
   body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 56px 72px 56px; }
   code { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
 
-  .fig-rail { padding-bottom: 13px; margin-bottom: 26px; border-bottom: 1px solid var(--line); font: 400 11.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
-  .fig-rail b { color: var(--accent); font-weight: 500; margin-right: 8px; }
   svg { display: block; overflow: visible; }
   svg text { font: 400 15px/1 var(--sans); fill: var(--ink); stroke: none; }
   svg text .mono { font-family: var(--mono); font-size: 14.5px; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
@@ -49,6 +47,7 @@
   svg text.tick { font: 400 12.5px/1 var(--mono); fill: var(--muted); font-variant-numeric: tabular-nums; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
   svg text.axis { font: 400 11.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; fill: var(--muted); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
   svg text.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+  .fig-header { margin-bottom: 32px; }
   .fig-footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
   .fig-title { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; text-wrap: balance; max-width: 56ch; }
   .fig-caption { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
@@ -59,7 +58,7 @@
 <main id="page"></main>
 
 <script>
-// Example from a past Redshift sort key change. Replace every value with the facts of your change.
+// Example: a column store where block size decides how much a date filter reads. Replace every value with the facts of your change.
 // Strips show storage blocks laid along one sorted axis (rows, time, offsets) and which ones a filter reads.
 // axis: the shared position axis. `tick` is the label step.
 // window [from, to]: what the filter asks for, drawn as a shaded band across every panel.
@@ -67,33 +66,31 @@
 // strips: rows of equal blocks of `span` axis units each. Exactly one strip per panel sets `key: true`:
 //   its blocks overlapping the window decide the read range, and every other strip reads the blocks
 //   overlapping that range. Wrap identifiers in backticks to set them in mono.
+// header: 'top' (default) puts the title and caption above the figure; 'bottom' puts them under it; also ?header=bottom.
 // `read` labels the dimension under the panel; `{n}` becomes the read width in axis units.
 const DATA = {
-  fig: 'FIG. 01',
-  rail: 'Redshift zone maps / sort key encoding',
-  axis: { from: 0, to: 40, tick: 5, label: 'Days of rows on one slice, sorted by date' },
-  window: { from: 20, to: 29, label: 'where date in 9 days' },
+  axis: { from: 0, to: 40, tick: 5, label: 'Days of rows, sorted by date' },
+  window: { from: 20, to: 29, label: '`event_date` in 9 days' },
   panels: [
     {
-      name: 'RAW', sub: '1 MB block = 262k dates', tone: 'accent',
+      name: 'uncompressed', sub: '1 MB block = 262k dates', tone: 'accent',
       strips: [
-        { name: '`date`', sub: 'filter column', span: 2.2, key: true },
-        { name: '`page_context_key`', sub: 'wide column', span: 1 },
+        { name: '`event_date`', sub: 'sort key', span: 2.2, key: true },
+        { name: '`payload`', sub: 'wide column', span: 1 },
       ],
-      read: 'reads {n} days of every column',
+      read: 'reads {n} days',
     },
     {
-      name: 'AZ64', sub: 'one block spans weeks',
+      name: 'compressed', sub: 'one block spans weeks',
       strips: [
-        { name: '`date`', sub: 'filter column', span: 30, key: true },
-        { name: '`page_context_key`', sub: 'wide column', span: 1 },
+        { name: '`event_date`', span: 30, key: true },
+        { name: '`payload`', span: 1 },
       ],
-      read: 'reads {n} days of every column',
+      read: 'reads {n} days',
     },
   ],
-  title: 'RAW keeps <code>date</code> blocks small, so a 9-day query reads about 11 days',
-  lead: 'Illustrative, not measured.',
-  note: 'RAW span is arithmetic: 1 MB ÷ 4 bytes per date ≈ 262k rows ≈ 2 days per slice. AZ64 span stands in for a highly compressed sorted column.',
+  title: 'Uncompressed <code>event_date</code> blocks cut a 9-day scan from 30 days to 11',
+  note: 'Block spans come from arithmetic, not measurement.',
 }
 
 const params = new URLSearchParams(location.search)
@@ -126,7 +123,11 @@ const blocks = span => {
 const overlaps = ([a, b], lo, hi) => b > lo + EPS && a < hi - EPS
 
 const page = document.getElementById('page')
-page.append(el('div', 'fig-rail', `<b>${DATA.fig}</b>${DATA.rail}`))
+const headerTop = (new URLSearchParams(location.search).get('header') ?? DATA.header) !== 'bottom'
+const footer = el('div', headerTop ? 'fig-header' : 'fig-footer')
+footer.append(el('h1', 'fig-title', DATA.title))
+if (DATA.lead || DATA.note) footer.append(el('p', 'fig-caption', (DATA.lead ? `<strong>${DATA.lead}</strong> ` : '') + (DATA.note ?? '')))
+if (headerTop) page.append(footer)
 
 const panelH = p => PANEL_HEAD + p.strips.length * (STRIP_H + STRIP_GAP) - STRIP_GAP + DIM
 const TOP = 36
@@ -154,7 +155,8 @@ for (const p of DATA.panels) {
 
   let sy = y + PANEL_HEAD
   for (const s of p.strips) {
-    svg.append(richText(s.name, { x: 0, y: sy + STRIP_H / 2 - 2 }), Object.assign(svgEl('text', { class: 'sub', x: 0, y: sy + STRIP_H / 2 + 16 }), { textContent: s.sub }))
+    svg.append(richText(s.name, { x: 0, y: sy + STRIP_H / 2 + (s.sub ? -2 : 5) }))
+    if (s.sub) svg.append(Object.assign(svgEl('text', { class: 'sub', x: 0, y: sy + STRIP_H / 2 + 16 }), { textContent: s.sub }))
     const [rlo, rhi] = s.key ? [win.from, win.to] : [lo, hi]
     for (const b of blocks(s.span)) {
       const w = x(b[1]) - x(b[0]) - GAP
@@ -192,10 +194,7 @@ const al = svgEl('text', { class: 'axis', x: W, y: bandBottom + 48, 'text-anchor
 svg.append(al)
 page.append(svg)
 
-const footer = el('div', 'fig-footer')
-footer.append(el('h1', 'fig-title', DATA.title))
-if (DATA.lead || DATA.note) footer.append(el('p', 'fig-caption', (DATA.lead ? `<strong>${DATA.lead}</strong> ` : '') + (DATA.note ?? '')))
-page.append(footer)
+if (!headerTop) page.append(footer)
 
 document.fonts.ready.then(() => {
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')

@@ -18,7 +18,7 @@
     --muted: #6D6C67;
     --ink: #1F1E1C;
     --accent: oklch(0.55 0.14 255);
-    --stage-next: #3071A1;
+    --stage-next: #A85A00;
     --worse: #C23B3B;
     --success: #5B7457;
     --warning: #906102;
@@ -42,7 +42,7 @@
     --muted: #A3A19F;
     --ink: #F3F1EC;
     --accent: oklch(0.75 0.11 255);
-    --stage-next: #6BA8D9;
+    --stage-next: #F0A15A;
     --worse: #F17771;
     --success: #90AA8D;
     --warning: #E5B46C;
@@ -71,10 +71,9 @@
   code { font-size: 0.94em; }
 
   .diagram-sec + .diagram-sec { margin-top: 80px; padding-top: 64px; border-top: 1px solid var(--line); }
-  .kind { display: inline-flex; align-items: center; gap: 8px; font: 500 14.5px/1 var(--sans); color: var(--muted); margin-bottom: 14px; }
-  .kind svg { display: block; color: var(--accent); flex: none; }
-  h1 { font: 600 34px/1.15 var(--sans); letter-spacing: -0.022em; text-wrap: balance; }
-  .sub { font: 400 19px/1.45 var(--sans); letter-spacing: -0.011em; color: var(--muted); margin-top: 8px; max-width: 72ch; text-wrap: pretty; }
+  h1 { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; text-wrap: balance; max-width: 56ch; }
+  .sub { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
+  .sub strong { font-weight: 500; color: var(--ink); }
 
   .stage-wrap { margin-top: 34px; }
   .canvas {
@@ -306,7 +305,6 @@
   .facts h3 { font: 400 15px/1.4 var(--sans); color: var(--muted); }
   .facts strong { display: block; font: 500 22px/1.3 var(--sans); letter-spacing: -0.011em; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .facts p { margin-top: 4px; color: var(--muted); text-wrap: pretty; }
-  .note { font: 400 16px/1.5 var(--sans); color: var(--muted); margin-top: 22px; max-width: 74ch; text-wrap: pretty; }
 </style>
 </head>
 <body>
@@ -338,7 +336,6 @@ const ACCENTS_LIGHT = {
   sage: { accent: '#5B7457' },
   amber: { accent: '#906102' },
   crimson: { accent: '#C23B3B' },
-  ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
 }
 const ACCENTS_DARK = {
   blue: { accent: 'oklch(0.75 0.11 255)' },
@@ -347,18 +344,16 @@ const ACCENTS_DARK = {
   sage: { accent: '#90AA8D' },
   amber: { accent: '#E5B46C' },
   crimson: { accent: '#F17771' },
-  ft: { accent: '#EC7E65', 'stage-next': '#6BA8D9', worse: '#F17771' },
 }
 
 const DATA = [
   {
     id: 'cloud',
-    theme: 'dark',
     grid: 'lines',
     framed: true,
     height: 556,
     title: 'External traffic splits at the load balancer before entering the private VPC',
-    sub: 'Production request path across global edge services and regional compute in eu-west1',
+    note: 'Static assets never reach the VPC; only <code>/api/*</code> traffic enters the region.',
     nodes: [
       { id: 'user', kind: 'tile', cx: 78, y: 162, icon: 'user', tileStyle: 'light', name: 'User', role: 'browser' },
       { id: 'lb', kind: 'tile', cx: 336, y: 162, icon: 'gcp-lb', tileStyle: 'light', name: 'Cloud Load Balancing', role: 'global external', w: 164 },
@@ -390,9 +385,7 @@ const DATA = [
     grid: 'dots',
     framed: true,
     height: 556,
-    kind: { icon: 'code', label: 'Architecture' },
     title: 'Domain rules stay pure by pushing parsing and storage to the edges',
-    sub: 'Module dependency boundaries inside the task runner service',
     nodes: [
       {
         id: 'cli', kind: 'module', x: 26, y: 92, w: 184,
@@ -455,15 +448,13 @@ const DATA = [
     grid: 'lines',
     framed: true,
     height: 462,
-    kind: { icon: 'io', label: 'Delivery flow' },
-    title: '5xx and timed-out webhooks retry three times before reaching the dead-letter queue',
-    sub: 'Event dispatch lifecycle combining icon stations, decision states, and explicit outcome branches',
+    title: '5xx and timed-out webhooks retry 3 times before reaching the dead-letter queue',
     nodes: [
       { id: 'emit', kind: 'tile', cx: 74, y: 156, icon: 'webhook', tileStyle: 'tinted', tone: 'accent', name: 'Event emitter', role: 'order.paid' },
       { id: 'sign', kind: 'node', x: 224, y: 158, w: 152, icon: 'key', name: 'HMAC signer', role: 'sha256 header', hi: true, tone: 'accent' },
       { id: 'deliver', kind: 'node', x: 432, y: 158, w: 156, icon: 'globe', name: 'HTTP POST', role: 'timeout 5 s', hi: true, tone: 'accent' },
       { id: 'ok', kind: 'node', x: 726, y: 62, w: 186, icon: 'shield', name: 'Delivered', role: '2xx · mark acked', hi: true, tone: 'success', style: 'double' },
-      { id: 'retry', kind: 'node', x: 726, y: 204, w: 186, icon: 'clock', name: 'Backoff queue', role: '10 s -> 60 s -> 5 m', hi: true, tone: 'warning', style: 'dashed' },
+      { id: 'retry', kind: 'node', x: 726, y: 204, w: 186, icon: 'clock', name: 'Backoff queue', role: '10 s → 60 s → 5 m', hi: true, tone: 'warning', style: 'dashed' },
       { id: 'dlq', kind: 'node', x: 726, y: 348, w: 186, icon: 'bell', name: 'Dead-letter queue', role: 'attempt > 3 · alert', hi: true, tone: 'worse', style: 'double' },
       { id: 'note1', kind: 'callout', x: 202, y: 368, dashed: true, text: 'idempotency-key stays fixed across retries' },
     ],
@@ -627,13 +618,8 @@ function longestSegmentMid(pts) {
 
 function renderDiagram(d) {
   const sec = el('section', 'diagram-sec')
-  if (d.kind) {
-    const cfg = typeof d.kind === 'string' ? { icon: d.kind, label: d.kind } : d.kind
-    const k = el('div', 'kind', `${iconSvg(cfg.icon, 16)}<span>${cfg.label ?? cfg.icon}</span>`)
-    if (cfg.color && k.querySelector('svg')) k.querySelector('svg').style.color = cfg.color
-    sec.append(k)
-  }
-  sec.append(el('h1', '', d.title), el('p', 'sub', d.sub))
+  sec.append(el('h1', '', d.title))
+  if (d.lead || d.note) sec.append(el('p', 'sub', (d.lead ? `<strong>${d.lead}</strong> ` : '') + (d.note ?? '')))
 
   const W = d.width ?? 936
   const H = d.height ?? 480
@@ -713,7 +699,6 @@ function renderDiagram(d) {
     })
     sec.append(facts)
   }
-  if (d.note) sec.append(el('p', 'note', d.note))
 
   // Layout groups & edges after fonts/styles settle
   return { sec, layout: () => {

@@ -130,7 +130,7 @@ def check_svg(svg_text: str, idx: int) -> tuple[list[str], list[str]]:
                     and not re.fullmatch(r"[A-Z0-9_.\-/ ]+", label)
                 )
             ):
-                warnings.append(f"SVG #{idx}: text {shown} looks all-caps; prefer sentence case (mono rail/region tags exempt)")
+                warnings.append(f"SVG #{idx}: text {shown} looks all-caps; prefer sentence case (mono axis/region tags exempt)")
 
         for child in node:
             walk(child, stroke, turn)

@@ -19,7 +19,7 @@
     --ink: #1F1E1C;
     --dot-rgb: 31 30 28;
     --accent: oklch(0.55 0.14 255);
-    --stage-next: #3071A1;
+    --stage-next: #A85A00;
     --worse: #C23B3B;
     --success: #5B7457;
     --warning: #906102;
@@ -42,7 +42,7 @@
     --ink: #F3F1EC;
     --dot-rgb: 243 241 236;
     --accent: oklch(0.75 0.11 255);
-    --stage-next: #6BA8D9;
+    --stage-next: #F0A15A;
     --worse: #F17771;
     --success: #90AA8D;
     --warning: #E5B46C;
@@ -54,11 +54,7 @@
   code, .id, .mono { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; font-variant-numeric: tabular-nums; }
 
   .chart + .chart { margin-top: 80px; padding-top: 64px; border-top: 1px solid var(--line); }
-  .fig-rail { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 13px; margin-bottom: 26px; border-bottom: 1px solid var(--line); font: 400 11.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; font-variant-numeric: tabular-nums; }
-  .fig-rail-left { display: inline-flex; align-items: baseline; gap: 8px; }
-  .fig-rail-num { color: var(--accent); font-weight: 500; white-space: nowrap; }
-  .fig-rail-metric { color: var(--accent); font-weight: 500; white-space: nowrap; }
-  .fig-rail-metric.quiet { color: var(--muted); font-weight: 400; }
+  .fig-header { margin-bottom: 32px; }
   .fig-footer { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line-subtle); }
   h1, .fig-title { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; max-width: 56ch; }
   .sub, .fig-caption { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
@@ -127,6 +123,9 @@
   .matrix-table thead th span { display: block; font-size: 13.5px; font-weight: 400; color: var(--muted); margin-top: 3px; }
   .matrix-table tbody th { font-weight: 450; color: var(--muted); width: 220px; }
   .matrix-table td { color: var(--ink); }
+  .matrix-table thead th.attr { color: var(--muted); font-weight: 400; }
+  .matrix-table td.muted { color: var(--muted); }
+  .matrix-table td.mono { font: 400 14px/1.4 var(--mono); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; color: var(--muted); }
   .matrix-table td.win { color: var(--accent); font-weight: 500; }
   .matrix-table td.tone-worse { color: var(--worse); font-weight: 500; }
   .matrix-table td.tone-success { color: var(--success); font-weight: 500; }
@@ -154,13 +153,14 @@
 //   bars:       horizontal ranking or counts, sorted descending; supports `highlight`, `share: true`, `rest: true`
 //   ledger:     derivation / cost / budget ledger (1 column or side-by-side before/after columns)
 //   matrix:     comparison matrix of <=4 options across differing attributes, accent on winning cells
+//   changes:    what changed between two versions: one row per behavior, columns like before / after / migration.
+//               Same shape as matrix, plus `attrLabel` (first column header) and per-column `mono` (API names).
+//               Untoned cells are muted; tone only the after cells that break callers (`worse`). Never strike through.
 // Optional fields on any chart:
-//   fig:        figure number on top rail (defaults to 'FIG. 01' .. 'FIG. NN')
-//   rail:       concise uppercase topic on top rail (defaults to kind label or chart type)
-//   railMetric: optional right-aligned headline stat on top rail (omit when marks already show it)
-//   lead:       optional bold sentence opener for the bottom caption (e.g. 'Illustrative, not measured.')
+//   header:     'top' (default) puts title + caption above the plot; 'bottom' puts them under it; also ?header=bottom
+//   lead:       optional bold sentence opener for the bottom caption (e.g. 'Measured in staging.')
 //   theme:      'light' (default warm off-white) or 'dark' (Graphite 900); also passable via ?theme=dark
-//   accent / colors: accent overrides via alias ('blue'|'sky'|'coral'|'sage'|'amber'|'crimson'|'ft'|'mono') or CSS
+//   accent / colors: accent overrides via alias ('blue'|'sky'|'coral'|'sage'|'amber'|'crimson'|'mono') or CSS
 //   facts:      optional up to 3 columns [{ label, value, text, color }] when marks leave supporting facts open
 //   note, method
 const params = new URLSearchParams(location.search)
@@ -171,7 +171,6 @@ const ACCENTS_LIGHT = {
   sage: { accent: '#5B7457' },
   amber: { accent: '#906102' },
   crimson: { accent: '#C23B3B' },
-  ft: { accent: '#B1432C', 'stage-next': '#3071A1', worse: '#912727' },
   mono: { accent: '#1F1E1C' },
   peach: { accent: '#B1432C' },
   green: { accent: '#5B7457' },
@@ -184,7 +183,6 @@ const ACCENTS_DARK = {
   sage: { accent: '#90AA8D' },
   amber: { accent: '#E5B46C' },
   crimson: { accent: '#F17771' },
-  ft: { accent: '#EC7E65', 'stage-next': '#6BA8D9', worse: '#F17771' },
   mono: { accent: '#F3F1EC' },
   peach: { accent: '#EC7E65' },
   green: { accent: '#90AA8D' },
@@ -193,13 +191,10 @@ const ACCENTS_DARK = {
 const DATA = [
   {
     type: 'curve',
-    fig: 'FIG. 01',
-    rail: 'HOW MODELS ABSORB THE HARNESS',
     title: 'How models absorb the harness',
-    lead: 'Illustrative, not measured.',
-    note: 'The lift from the harness peaks around agent loops, then shrinks as each trick gets trained into the weights: twenty points at Gen 1, four at Gen 6.',
+    note: 'Harness lift peaks at agent loops, then shrinks as each trick moves into the weights. A sketch, not measured data.',
     domain: [0, 100], ticks: [0, 50, 100], unit: '%',
-    axisLabel: 'Model generation \u2192',
+    axisLabel: 'Model generation →',
     upper: { name: 'Model + harness' },
     lower: { name: 'Model alone' },
     bandLabel: 'harness value-add',
@@ -216,50 +211,44 @@ const DATA = [
   },
   {
     type: 'reduction',
-    fig: 'FIG. 02',
-    rail: 'TASK PROCESS RSS \u00b7 PARSE TIME',
-    title: 'Deferring imports cut sampled task-process RSS by 32%',
-    lead: 'Measured in worker pods.',
-    sub: 'Task process RSS after parsing the DAG file in a worker pod',
+    title: 'Deferring imports cut worker memory by 32%',
+    lead: 'Measured in staging.',
+    note: 'Named services use medians of 5 boots. Stippled spans mark memory freed before the first request.',
     unit: 'MB', domain: [0, 450], ticks: [0, 150, 300, 450],
     rows: [
-      { name: '40 sampled DAG files, median', before: 339, after: 230 },
-      { name: 'bilayer_prospector_daily_usage_report', id: true, before: 371, after: 194 },
-      { name: 'events_cdc', id: true, before: 340, after: 206 },
-      { name: 'test_node_selector', id: true, before: 361, after: 263 },
+      { name: '40 sampled services, median', before: 339, after: 230 },
+      { name: 'billing-export', id: true, before: 371, after: 194 },
+      { name: 'search-indexer', id: true, before: 340, after: 206 },
+      { name: 'image-resizer', id: true, before: 361, after: 263 },
     ],
-    note: 'The sample uses one parse per file; named DAGs use medians of five runs. Stippled spans mark memory vacated before task execution.',
   },
   {
     type: 'stacked',
-    kind: 'memory',
-    title: 'Both changes together cut task pod memory by 29% to 39%',
-    sub: 'Pod memory (PSS of the task and supervisor processes), prod image, prod DAG config',
+    title: 'Both changes together cut worker memory by 29% to 39%',
+    note: 'Read after a full GC. Without the freeze, repeated runs ranged up to 26 MB higher.',
     unit: 'MB', domain: [0, 500], ticks: [0, 250, 500],
-    series: [{ name: 'Task process', color: 'var(--accent)' }, { name: 'Supervisor', color: 'var(--context)' }],
+    series: [{ name: 'App process', color: 'var(--accent)' }, { name: 'Sidecar', color: 'var(--context)' }],
     groups: [
-      { name: 'events_cdc (Spoor ETL)', rows: [
+      { name: 'billing-export', rows: [
         { name: 'before', parts: [303, 106] },
         { name: 'after', parts: [167, 106], delta: -136 },
         { name: 'after + gc.freeze', parts: [156, 95], delta: -158 },
       ] },
-      { name: 'S3 to Redshift ingester (ETLReusableDAG)', rows: [
+      { name: 'search-indexer', rows: [
         { name: 'before', parts: [386, 106] },
         { name: 'after', parts: [266, 105], delta: -121 },
         { name: 'after + gc.freeze', parts: [255, 95], delta: -142 },
       ] },
     ],
-    note: 'Both run a full GC before PSS is read from <code>smaps_rollup</code>. Without the freeze, repeated runs ranged up to 26 MB higher.',
   },
   {
     type: 'grouped',
-    kind: { icon: 'cpu', label: 'CPU', color: 'var(--stage-next)' },
-    title: 'Two changes cut mean DAG parse CPU from 1,158 ms to 225 ms',
-    sub: 'CPU of the forked parse process, 300 sampled team DAG files',
+    title: 'Two changes cut mean config load CPU from 1,158 ms to 225 ms',
+    sub: 'CPU of the forked loader across 300 sampled config files.',
     unit: 'ms', domain: [0, 2000], ticks: [0, 500, 1000, 1500, 2000],
     series: [
       { name: 'before', color: 'var(--context)' },
-      { name: 'after <code>kubernetes.client</code>', color: 'var(--accent)' },
+      { name: 'after lazy <code>boto3</code>', color: 'var(--accent)' },
       { name: 'after all changes', color: 'var(--stage-next)' },
     ],
     rows: [
@@ -268,19 +257,18 @@ const DATA = [
       { name: '90th percentile', values: [1744, 1594, 394] },
     ],
     facts: [
-      { label: 'What stayed the same', value: '0 differences', color: 'var(--stage-next)', text: 'Every file produced the same DAGs and import errors in all three runs.' },
-      { label: 'What it costs', value: '+286 MiB, +2.1 s', color: 'var(--ink)', text: 'Paid once, by the parent process that now pre-imports the library.' },
+      { label: 'Output', value: 'Unchanged', text: 'All 300 files loaded to identical configs in 3 runs.' },
+      { label: 'Cost', value: '+286 MiB, +2.1 s', text: 'Paid once at startup by the parent, which imports the library before forking.' },
     ],
   },
   {
     type: 'columns',
-    kind: { icon: 'cpu', label: 'CPU', color: 'var(--stage-next)' },
-    title: 'Two changes cut mean DAG parse CPU from 1,158 ms to 225 ms',
-    sub: 'CPU of the forked parse process across 300 sampled team DAG files',
+    title: 'Two changes cut mean config load CPU from 1,158 ms to 225 ms',
+    sub: 'CPU of the forked loader across 300 sampled config files.',
     unit: 'ms', domain: [0, 2000], ticks: [0, 500, 1000, 1500, 2000],
     series: [
       { name: 'before', color: 'var(--context)' },
-      { name: 'after <code>kubernetes.client</code>', color: 'var(--accent)' },
+      { name: 'after lazy <code>boto3</code>', color: 'var(--accent)' },
       { name: 'after all changes', color: 'var(--stage-next)' },
     ],
     rows: [
@@ -288,41 +276,34 @@ const DATA = [
       { name: 'Median', values: [1325, 1246, 192] },
       { name: '90th percentile', values: [1744, 1594, 394] },
     ],
-    facts: [
-      { label: 'What stayed the same', value: '0 differences', color: 'var(--stage-next)', text: 'Every file produced the same DAGs and import errors in all three runs.' },
-      { label: 'What it costs', value: '+286 MiB, +2.1 s', color: 'var(--ink)', text: 'Paid once by the parent process that pre-imports the library.' },
-    ],
   },
   {
     type: 'waterfall',
-    kind: 'memory',
-    title: 'Three changes cut task pod memory from 409 MB to 251 MB',
-    sub: '<code>events_cdc</code> pod PSS across the PR stack (task and supervisor)',
+    title: 'Three changes cut worker memory from 409 MB to 251 MB',
+    note: '<code>billing-export</code>, read after a full GC. The lazy index adds 8 MB once per process.',
     unit: 'MB', domain: [0, 450], ticks: [0, 100, 200, 300, 400],
     steps: [
       { label: 'before', kind: 'base', from: 0, to: 409 },
       { label: 'defer imports', kind: 'save', from: 409, to: 300 },
-      { label: 'skip k8s client', kind: 'save', from: 300, to: 265 },
+      { label: 'drop unused SDK', kind: 'save', from: 300, to: 265 },
       { label: 'gc.freeze()', mono: true, kind: 'save', from: 265, to: 243 },
       { label: 'lazy index', kind: 'worse', from: 243, to: 251 },
       { label: 'after', kind: 'after', from: 0, to: 251 },
     ],
-    note: 'Read from <code>smaps_rollup</code> after a full GC. Lazy index adds 8 MB once per worker process.',
   },
   {
     type: 'timeseries',
-    kind: { icon: 'cluster', label: 'Cluster \u00b7 CPU & Memory' },
-    title: '02:00 burst hits 7.2 cores while cluster stays under 11% used',
-    sub: '24-hour namespace CPU and memory traces with peak cluster allocation',
+    title: 'A 02:00 burst hits 7.2 cores while the cluster stays under 11% used',
+    sub: 'CPU and memory by namespace over 24 hours.',
     panels: [
       {
         title: 'CPU by namespace', maxY: 8, ticks: [0, 4, 8], unit: 'c',
         xTicks: [[0, '20:00'], [4, '02:00'], [8, '08:00'], [12, '14:00']],
         events: [{ at: 4, label: '02:00' }],
         series: [
-          { data: [0.1,0.2,0.1,0.2,0.1,0.2,0.2,0.1,0.8,2.4,0.3,0.2,0.2,0.1,0.5], color: 'var(--context)', width: 1.35, label: 'biteam', dx: 6, dy: 14, anchor: 'start' },
-          { data: [3.3,3.4,3.3,3.2,3.4,3.3,3.3,3.2,3.3,3.4,3.4,3.4,3.5,3.4,3.3], color: 'var(--stage-next)', width: 1.65, steadyLabel: 'prod 3.3c' },
-          { data: [0.1,0.2,0.1,0.2,7.2,2.1,0.4,2.8,0.4,0.2,0.1,0.2,0.1,0.1,0.2], color: 'var(--accent)', width: 1.9, highlight: true, peakLabel: 'dataplatform 7.2c' },
+          { data: [0.1,0.2,0.1,0.2,0.1,0.2,0.2,0.1,0.8,2.4,0.3,0.2,0.2,0.1,0.5], color: 'var(--context)', width: 1.35, label: 'reports', dx: 6, dy: 14, anchor: 'start' },
+          { data: [3.3,3.4,3.3,3.2,3.4,3.3,3.3,3.2,3.3,3.4,3.4,3.4,3.5,3.4,3.3], color: 'var(--stage-next)', width: 1.65, steadyLabel: 'web 3.3c' },
+          { data: [0.1,0.2,0.1,0.2,7.2,2.1,0.4,2.8,0.4,0.2,0.1,0.2,0.1,0.1,0.2], color: 'var(--accent)', width: 1.9, highlight: true, peakLabel: 'batch 7.2c' },
         ],
       },
       {
@@ -330,9 +311,9 @@ const DATA = [
         xTicks: [[0, '20:00'], [4, '02:00'], [8, '08:00'], [12, '14:00']],
         events: [{ at: 4, label: '02:00' }],
         series: [
-          { data: [1.5,1.8,1.4,1.6,1.8,2.1,2.0,3.2,15.0,8.2,2.4,2.1,1.8,1.6,1.9], color: 'var(--context)', width: 1.35, label: 'biteam' },
-          { data: [10.6,10.5,10.6,10.6,10.7,10.6,10.5,10.6,10.6,10.7,10.6,10.6,10.6,10.6,10.6], color: 'var(--stage-next)', width: 1.65, steadyLabel: 'prod 10.6 GiB' },
-          { data: [2.2,2.8,2.4,3.0,42.0,14.5,6.2,19.0,5.4,4.2,3.1,2.5,2.8,2.4,2.6], color: 'var(--accent)', width: 1.9, highlight: true, peakLabel: 'dataplatform 42 GiB' },
+          { data: [1.5,1.8,1.4,1.6,1.8,2.1,2.0,3.2,15.0,8.2,2.4,2.1,1.8,1.6,1.9], color: 'var(--context)', width: 1.35, label: 'reports' },
+          { data: [10.6,10.5,10.6,10.6,10.7,10.6,10.5,10.6,10.6,10.7,10.6,10.6,10.6,10.6,10.6], color: 'var(--stage-next)', width: 1.65, steadyLabel: 'web 10.6 GiB' },
+          { data: [2.2,2.8,2.4,3.0,42.0,14.5,6.2,19.0,5.4,4.2,3.1,2.5,2.8,2.4,2.6], color: 'var(--accent)', width: 1.9, highlight: true, peakLabel: 'batch 42 GiB' },
         ],
       },
     ],
@@ -347,22 +328,20 @@ const DATA = [
   {
     type: 'bars',
     share: true,
-    title: 'Two teams own 543 of the 712 DAG files, 76%',
-    sub: 'Python files under each team folder that construct a DAG',
+    title: 'Two teams own 543 of the 712 services',
+    note: 'Counted from the <code>owner</code> field in each service manifest.',
     items: [
-      { name: 'biteam', id: true, value: 293, highlight: true },
-      { name: 'dataplatform', id: true, value: 250, highlight: true },
-      { name: 'ftspecialist', id: true, value: 85 },
-      { name: 'martech', id: true, value: 43 },
+      { name: 'payments', id: true, value: 293, highlight: true },
+      { name: 'search', id: true, value: 250, highlight: true },
+      { name: 'growth', id: true, value: 85 },
+      { name: 'mobile', id: true, value: 43 },
       { name: 'Six other teams', value: 41, rest: true },
     ],
-    note: 'Counted by matching <code>FTDAG</code> or <code>DAG(</code>, so a file with two DAGs counts once.',
   },
   {
     type: 'indexed',
-    kind: 'throughput',
-    title: 'Batching raised worker throughput 3.1x while API traffic grew 1.3x',
-    sub: 'Weekly completed tasks per pod, indexed to week 1 baseline (1.0x)',
+    title: 'Batching raised worker throughput 3.1× while API traffic grew 1.3×',
+    note: 'Completed tasks per pod each week, indexed to week 1. Raw volume differs by 3× across queues.',
     x: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7'],
     xTicks: [0, 2, 4, 6],
     domain: [0, 3.5],
@@ -370,17 +349,15 @@ const DATA = [
     events: [{ at: 2, label: 'batching enabled' }],
     series: [
       { name: 'Batch worker', values: [120, 128, 195, 276, 330, 355, 372], highlight: true, color: 'var(--accent)' },
-      { name: 'Scheduled jobs', values: [410, 422, 438, 460, 480, 505, 533], color: 'var(--stage-next)' },
+      { name: 'API requests', values: [410, 422, 438, 460, 480, 505, 533], color: 'var(--stage-next)' },
       { name: 'Legacy runner', values: [290, 285, 296, 281, 278, 284, 275], color: 'var(--muted)' },
     ],
-    note: 'Week 7 is a complete 7-day window. Raw volume differs by 3x across queues, so indexing isolates rate of change.',
   },
   {
     type: 'cumulative',
-    kind: 'latency',
     scale: 'log',
     title: '90% of queries now finish within 42 ms, down from 180 ms',
-    sub: 'Cumulative latency share across 12,400 production read queries (log scale)',
+    note: '12,400 read queries measured at the API gateway on warm caches. The cold-start tail above 500 ms did not change.',
     xDomain: [1, 1000],
     xTicks: [[1, '1 ms'], [10, '10 ms'], [100, '100 ms'], [1000, '1 s']],
     series: [
@@ -399,45 +376,41 @@ const DATA = [
       },
     ],
     thresholds: [
-      { y: 90, x: 42, label: '90% <= 42 ms', color: 'var(--accent)', dx: -10, dy: -12, anchor: 'end' },
-      { y: 90, x: 180, label: 'before: 180 ms', color: 'var(--muted)', dx: 12, dy: 16, anchor: 'start' },
+      { y: 90, x: 42, label: '42 ms', color: 'var(--accent)', dx: -10, dy: -12, anchor: 'end' },
+      { y: 90, x: 180, label: '180 ms', color: 'var(--muted)', dx: 12, dy: 16, anchor: 'start' },
     ],
-    note: 'Measured at the API gateway over 24 hours on warm caches. Cold-start tail (>500 ms) was unchanged.',
   },
   {
     type: 'strip',
-    kind: 'memory',
-    title: 'Lazy imports cut median RSS by 27% to 48% and tightened worst-case spread',
-    sub: 'Individual parse runs per DAG (12 runs each), vertical bar marks median',
+    title: 'Lazy imports cut median memory by 27% to 48% and tightened the spread',
+    note: '12 boots per service; the bar marks the median. The before-change GC tail reaches 405 MB, which a median alone would hide.',
     unit: 'MB',
     domain: [150, 420],
     ticks: [150, 200, 250, 300, 350, 400],
     rows: [
       {
-        name: 'events_cdc', id: true,
+        name: 'billing-export', id: true,
         before: [324, 331, 336, 339, 340, 342, 345, 351, 358, 366, 374, 389],
         after:  [196, 199, 202, 205, 206, 208, 210, 211, 214, 218, 221, 228],
       },
       {
-        name: 'usage_report', id: true,
+        name: 'search-indexer', id: true,
         before: [348, 355, 362, 368, 371, 372, 375, 380, 384, 391, 398, 405],
         after:  [184, 188, 190, 192, 194, 195, 197, 200, 204, 209, 213, 219],
       },
       {
-        name: 'node_selector', id: true,
+        name: 'image-resizer', id: true,
         before: [342, 349, 354, 358, 360, 361, 363, 368, 372, 376, 382, 390],
         after:  [248, 253, 257, 260, 262, 263, 265, 268, 270, 274, 278, 283],
       },
     ],
-    note: 'Showing all 12 runs exposes the before-change GC tail (up to 405 MB) that a median bar alone would hide.',
   },
   {
     type: 'scatter',
-    kind: 'latency',
-    title: 'Streaming parser cuts p95 latency by 61% without raising memory',
-    sub: 'Median RSS (y) vs p95 parse latency (x) across four candidate implementations',
+    title: 'The streaming parser cuts p95 latency by 61% and fits the memory budget',
+    note: 'In-memory caching parses faster but pushes pods past the 256 MB limit under burst load.',
     xAxis: { label: 'p95 parse latency', unit: 'ms', domain: [0, 300], ticks: [0, 75, 150, 225, 300] },
-    yAxis: { label: 'Median RSS', unit: 'MB', domain: [0, 450], ticks: [0, 150, 300, 450] },
+    yAxis: { label: 'Median memory', unit: 'MB', domain: [0, 450], ticks: [0, 150, 300, 450] },
     yRule: { value: 256, label: '256 MB pod budget' },
     points: [
       { id: 'before', name: 'Current DOM parser', x: 248, y: 340, color: 'var(--muted)', dx: 0, dy: -26, anchor: 'middle' },
@@ -446,44 +419,39 @@ const DATA = [
       { id: 'stream', name: 'Streaming parser', x: 96, y: 194, highlight: true, color: 'var(--accent)', dx: 0, dy: 24, anchor: 'middle' },
     ],
     vectors: [
-      { from: 'before', to: 'stream', label: '\u221261% latency \u00b7 \u221243% RAM', dx: -16, dy: -16, anchor: 'middle' },
+      { from: 'before', to: 'stream', label: '−61% latency · −43% memory', dx: -16, dy: -16, anchor: 'middle' },
     ],
-    note: 'In-memory caching speeds up parsing but pushes pods above the 256 MB request limit under burst load.',
   },
   {
     type: 'ledger',
-    kind: 'cost',
-    title: 'Consolidating NAT gateways cuts monthly egress spend from $2,140 to $680',
-    sub: 'Monthly AWS networking bill across 3 production EKS clusters (us-east-1 list prices)',
+    title: 'Sharing NAT gateways cuts monthly egress spend from $2,140 to $680',
+    note: 'AWS list prices for 3 production clusters. Each extra TB of S3 traffic now costs $0 instead of $45.',
     columns: [
       {
-        title: 'Before (per-AZ NAT + public S3 egress)',
+        title: 'Before (per-AZ NAT, S3 through NAT)',
         rows: [
-          { op: '', value: '$591', label: '6 NAT gateways', note: '2 per cluster x $0.045/hr x 730 hrs' },
-          { op: '+', value: '$1,395', label: 'NAT data processing', note: '31 TB/mo x $0.045/GB (measured Oct)' },
-          { op: '+', value: '$0', label: 'S3 gateway endpoint', note: 'not configured (all S3 goes via NAT)', kind: 'assumption' },
-          { op: '+', value: '$154', label: 'Cross-AZ transfer', note: '15.4 TB/mo x $0.01/GB (assumption: steady)', kind: 'assumption' },
+          { op: '', value: '$591', label: '6 NAT gateways', note: '2 per cluster × $0.045/hr × 730 hrs' },
+          { op: '+', value: '$1,395', label: 'NAT data processing', note: '31 TB/mo × $0.045/GB' },
+          { op: '+', value: '$0', label: 'S3 gateway endpoint', note: 'not configured', kind: 'assumption' },
+          { op: '+', value: '$154', label: 'Cross-AZ transfer', note: '15.4 TB/mo × $0.01/GB, assumed steady', kind: 'assumption' },
           { op: '=', value: '$2,140', label: 'Monthly total', kind: 'total', color: 'var(--muted)' },
         ],
       },
       {
-        title: 'After (S3 gateway endpoint + shared NAT)',
+        title: 'After (S3 endpoint, shared NAT)',
         rows: [
-          { op: '', value: '$296', label: '3 shared NAT gateways', note: '1 per AZ via Transit Gateway route' },
-          { op: '+', value: '$270', label: 'Remaining NAT traffic', note: '6 TB/mo non-AWS egress x $0.045/GB' },
-          { op: '+', value: '$0', label: 'S3 gateway endpoint', note: '25 TB/mo S3 traffic moved off NAT (free)' },
-          { op: '+', value: '$114', label: 'Cross-AZ transfer', note: '11.4 TB/mo with topology-aware routing' },
-          { op: '=', value: '$680', label: 'Monthly total (\u2212$1,460 / \u221268%)', kind: 'total', color: 'var(--accent)' },
+          { op: '', value: '$296', label: '3 shared NAT gateways', note: '1 per AZ' },
+          { op: '+', value: '$270', label: 'Remaining NAT traffic', note: '6 TB/mo × $0.045/GB' },
+          { op: '+', value: '$0', label: 'S3 gateway endpoint', note: '25 TB/mo moved off NAT' },
+          { op: '+', value: '$114', label: 'Cross-AZ transfer', note: '11.4 TB/mo' },
+          { op: '=', value: '$680', label: 'Monthly total (−68%)', kind: 'total', color: 'var(--accent)' },
         ],
       },
     ],
-    note: 'Break-even is immediate with zero migration downtime. Every additional 1 TB of S3 traffic now adds $0 instead of $45.',
   },
   {
     type: 'matrix',
-    kind: 'cluster',
-    title: 'Streaming parser meets the 256 MB pod budget without an external broker',
-    sub: 'Tradeoffs across the four candidate architectures (accent marks best in row; red exceeds budget or adds infra)',
+    title: 'Only the streaming parser fits the 256 MB budget without new infrastructure',
     options: [
       { name: 'Current DOM', sub: 'today' },
       { name: 'In-memory cache', sub: 'LRU per pod' },
@@ -491,9 +459,9 @@ const DATA = [
       { name: 'Streaming parser', sub: 'proposed', highlight: true },
     ],
     rows: [
-      { attr: 'Peak pod RSS', cells: [
-        { text: '340 MB (>budget)', tone: 'worse' },
-        { text: '392 MB (>budget)', tone: 'worse' },
+      { attr: 'Peak pod memory', cells: [
+        { text: '340 MB', tone: 'worse' },
+        { text: '392 MB', tone: 'worse' },
         { text: '210 MB' },
         { text: '194 MB', win: true },
       ] },
@@ -503,38 +471,44 @@ const DATA = [
         { text: '118 ms' },
         { text: '96 ms', win: true },
       ] },
-      { attr: 'New infra to operate', cells: [
+      { attr: 'New infrastructure', cells: [
         { text: 'None' },
         { text: 'None' },
         { text: 'Redis HA cluster', tone: 'worse' },
         { text: 'None' },
       ] },
-      { attr: 'Cold-start penalty', cells: [
-        { text: 'High (full load)', tone: 'warning' },
-        { text: 'High until warm', tone: 'warning' },
-        { text: 'Low (shared)' },
+      { attr: 'Cold start', cells: [
+        { text: 'Full load', tone: 'warning' },
+        { text: 'Slow until warm', tone: 'warning' },
+        { text: 'Fast (shared)' },
         { text: 'None (streams)', win: true },
       ] },
-      { attr: 'Rollback path', cells: [
+      { attr: 'Rollback', cells: [
         { text: 'Baseline' },
         { text: 'Config flag' },
         { text: 'Drain + schema', tone: 'warning' },
         { text: 'Single flag' },
       ] },
     ],
-    omitted: '4 identical rows omitted: auth model, DAG compatibility, retry semantics, and log format are unchanged across all options.',
+    omitted: '4 identical rows omitted: auth, API compatibility, retries, and log format.',
+  },
+  {
+    type: 'changes',
+    title: '5 of these 7 Go <code>json/v2</code> changes break code written for v1',
+    note: 'Every change has an option that restores the v1 behavior.',
+    attrLabel: 'Behavior',
+    options: [{ name: 'v1' }, { name: 'v2' }, { name: 'Restore v1 with', mono: true }],
+    rows: [
+      { attr: 'Field names', cells: ['case-insensitive', { text: 'case-sensitive', tone: 'worse' }, 'MatchCaseInsensitiveNames'] },
+      { attr: 'nil slice and map', cells: ['null', { text: '[] and {}', tone: 'worse' }, 'FormatNilSliceAsNull'] },
+      { attr: 'Invalid UTF-8', cells: ['replaced with U+FFFD', { text: 'error', tone: 'worse' }, 'AllowInvalidUTF8'] },
+      { attr: 'Duplicate keys', cells: ['last one wins', { text: 'error', tone: 'worse' }, 'AllowDuplicateNames'] },
+      { attr: 'Map key order', cells: ['sorted', { text: 'not deterministic', tone: 'worse' }, 'Deterministic(true)'] },
+      { attr: '<code>omitempty</code>', cells: ['empty by Go rules', 'empty by JSON rules', 'OmitEmptyWithLegacySemantics'] },
+      { attr: '<code>time.Duration</code>', cells: ['nanoseconds', 'string like "1h2m3s"', 'FormatDurationAsNano'] },
+    ],
   },
 ]
-
-const KIND_ICONS = {
-  cpu: { label: 'CPU', paths: '<path d="M1.5 8.5h3l1.75-4.75L9 12.25l1.75-3.75h3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>' },
-  memory: { label: 'Memory', paths: '<rect x="3" y="3" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.35"/><rect x="5.75" y="5.75" width="4.5" height="4.5" rx="0.75" stroke="currentColor" stroke-width="1.2"/><path d="M6 1v2M10 1v2M6 13v2M10 13v2M1 6h2M1 10h2M13 6h2M13 10h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>' },
-  io: { label: 'I/O', paths: '<path d="M3 5.5h10m0 0L10.5 3M13 5.5L10.5 8M13 10.5H3m0 0L5.5 8M3 10.5L5.5 13" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' },
-  latency: { label: 'Latency', paths: '<circle cx="8" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.35"/><path d="M8 5.5v3.25l2.25 1.25M6.25 1.75h3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' },
-  throughput: { label: 'Throughput', paths: '<rect x="2.5" y="9" width="2.5" height="4.5" rx="0.75" stroke="currentColor" stroke-width="1.3"/><rect x="6.75" y="6" width="2.5" height="7.5" rx="0.75" stroke="currentColor" stroke-width="1.3"/><rect x="11" y="3" width="2.5" height="10.5" rx="0.75" stroke="currentColor" stroke-width="1.3"/>' },
-  cost: { label: 'Cost', paths: '<circle cx="8" cy="8" r="5.75" stroke="currentColor" stroke-width="1.35"/><path d="M8 4.75v6.5M9.75 6.25c0-.7-.78-1.2-1.75-1.2s-1.75.5-1.75 1.2c0 1.4 3.5.7 3.5 2.4 0 .75-.78 1.25-1.75 1.25s-1.75-.5-1.75-1.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>' },
-  cluster: { label: 'Cluster', paths: '<rect x="2" y="2.5" width="12" height="4.5" rx="1.25" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="12" height="4.5" rx="1.25" stroke="currentColor" stroke-width="1.3"/><circle cx="4.5" cy="4.75" r="0.8" fill="currentColor"/><circle cx="4.5" cy="11.25" r="0.8" fill="currentColor"/>' },
-}
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
 const pct = (c, v) => ((v - c.domain[0]) / (c.domain[1] - c.domain[0])) * 100
@@ -552,33 +526,7 @@ const tickPadLeft = (ticks, unit) => {
   return Math.max(56, Math.ceil(longest * 9.5 + 18))
 }
 
-function kindBadge(kind) {
-  const cfg = typeof kind === 'string' ? { icon: kind } : kind
-  const spec = KIND_ICONS[cfg.icon]
-  const div = el('div', 'kind')
-  if (spec) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    svg.setAttribute('width', '16'); svg.setAttribute('height', '16')
-    svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('fill', 'none'); svg.setAttribute('aria-hidden', 'true')
-    if (cfg.color) svg.style.color = cfg.color
-    svg.innerHTML = spec.paths
-    div.append(svg)
-  }
-  div.append(el('span', '', cfg.label ?? spec?.label ?? cfg.icon))
-  return div
-}
-
-function hatchSwatch(color) {
-  const id = 'sw-stipple-' + (++hatchCounter)
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('class', 'sw-svg')
-  svg.setAttribute('width', '14'); svg.setAttribute('height', '12')
-  svg.setAttribute('viewBox', '0 0 14 12'); svg.setAttribute('aria-hidden', 'true')
-  svg.innerHTML = `<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="0.85" fill="rgb(var(--dot-rgb))" fill-opacity="0.32"/></pattern></defs><rect x="0.75" y="0.75" width="12.5" height="10.5" rx="2.5" fill="url(#${id})" stroke="${color}" stroke-opacity="0.65" stroke-width="1.2" stroke-dasharray="3 2"/>`
-  return svg
-}
-
-function stackedLegend(c, hasSaved) {
+function stackedLegend(c) {
   const legend = el('div', 'legend')
   c.series.forEach(s => {
     const isNeutral = s.color === 'var(--context)'
@@ -589,24 +537,13 @@ function stackedLegend(c, hasSaved) {
     if (!isNeutral) item.style.color = s.color
     legend.append(item)
   })
-  if (hasSaved) {
-    const color = c.series[0].color
-    const item = el('span')
-    item.style.color = color
-    item.append(hatchSwatch(color), document.createTextNode('Saved vs before'))
-    legend.append(item)
-  }
   return legend
 }
 
 function stackedChart(c) {
   if (c.domain[0] !== 0) throw new Error('Stacked bars require a zero-based domain')
   const wrap = document.createElement('div')
-  const hasSaved = c.groups.some(g => {
-    const base = g.rows[0].parts.reduce((a, b) => a + b, 0)
-    return g.rows.slice(1).some(r => r.parts.reduce((a, b) => a + b, 0) < base)
-  })
-  wrap.append(stackedLegend(c, hasSaved))
+  wrap.append(stackedLegend(c))
 
   const accent = c.series[0].color
   if (c.orientation === 'vertical') {
@@ -1527,15 +1464,15 @@ function stripChart(c) {
       s += text(0, yA + 5, 'after', col, 'start', 500)
       drawDots(r.after, yA, col, false)
       const pctCh = Math.round((medA / medB - 1) * 100)
-      s += text(W - rightPad + 16, yB + 5, `${fmt(medB)} ${c.unit}`, 'var(--muted)', 'start', 400)
-      s += text(W - rightPad + 16, yA + 5, `${fmt(medA)} ${c.unit} <tspan dx="6" font-weight="400">(${pctCh < 0 ? '\u2212' : '+'}${Math.abs(pctCh)}%)</tspan>`, col, 'start', 500)
+      s += text(W - rightPad + 16, yB + 5, fmt(medB), 'var(--muted)', 'start', 400)
+      s += text(W - rightPad + 16, yA + 5, `${fmt(medA)} <tspan dx="6" font-weight="400">(${pctCh < 0 ? '\u2212' : '+'}${Math.abs(pctCh)}%)</tspan>`, col, 'start', 500)
     } else {
       const yC = top + 24
       const col = r.highlight ? 'var(--accent)' : 'var(--muted)'
       s += `<g${r.id ? ' class="id"' : ''}>${text(0, yC + 5, r.name, r.highlight ? 'var(--ink)' : 'var(--muted)', 'start', r.highlight ? 500 : 400)}</g>`
       s += `<line x1="${left}" y1="${yC}" x2="${W - rightPad}" y2="${yC}" stroke="var(--line)" stroke-width="1"/>`
       const med = drawDots(r.values, yC, col, !r.highlight)
-      s += text(W - rightPad + 16, yC + 5, `median ${fmt(med)} ${c.unit}`, col, 'start', r.highlight ? 500 : 400)
+      s += text(W - rightPad + 16, yC + 5, fmt(med), col, 'start', r.highlight ? 500 : 400)
     }
   })
 
@@ -1637,7 +1574,7 @@ function matrixChart(c) {
   const wrap = document.createElement('div')
   const tbl = el('table', 'matrix-table')
   const thead = document.createElement('thead'), trH = document.createElement('tr')
-  trH.append(el('th', '', ''))
+  trH.append(el('th', 'attr', c.attrLabel ?? ''))
   c.options.forEach(opt => {
     trH.append(el('th', opt.highlight ? 'opt-hi' : '', opt.name + (opt.sub ? `<span>${opt.sub}</span>` : '')))
   })
@@ -1646,9 +1583,10 @@ function matrixChart(c) {
   c.rows.forEach(r => {
     const tr = document.createElement('tr')
     tr.append(el('th', '', r.attr))
-    r.cells.forEach(cell => {
+    r.cells.forEach((cell, i) => {
       const cfg = typeof cell === 'string' ? { text: cell } : cell
-      const cls = [cfg.win ? 'win' : '', cfg.tone ? 'tone-' + cfg.tone : ''].filter(Boolean).join(' ')
+      const col = c.options[i]
+      const cls = [cfg.win ? 'win' : '', cfg.tone ? 'tone-' + cfg.tone : '', col.muted || (c.type === 'changes' && !cfg.tone) ? 'muted' : '', col.mono ? 'mono' : ''].filter(Boolean).join(' ')
       tr.append(el('td', cls, cfg.text))
     })
     tbody.append(tr)
@@ -1688,13 +1626,14 @@ shown.forEach((c, idx) => {
   const sec = el('section', 'chart')
   if (!hasUrlColors && shown.length > 1) applyColors(sec, chartColors(c), isDark)
 
-  const figNum = c.fig ?? `FIG. ${String(idx + 1).padStart(2, '0')}`
-  const railLabel = c.rail ?? (typeof c.kind === 'string' ? (KIND_ICONS[c.kind]?.label ?? c.kind) : (c.kind?.label ?? c.type))
-  const rail = el('header', 'fig-rail')
-  const leftHtml = `<span class="fig-rail-left"><span class="fig-rail-num">${figNum}</span><span>/ ${railLabel}</span></span>`
-  const rightHtml = c.railMetric ? `<span class="fig-rail-metric${c.railMetricQuiet ? ' quiet' : ''}">${c.railMetric}</span>` : ''
-  rail.innerHTML = leftHtml + rightHtml
-  sec.append(rail)
+  const headerTop = (params.get('header') ?? c.header) !== 'bottom'
+  const footer = el(headerTop ? 'header' : 'footer', headerTop ? 'fig-header' : 'fig-footer')
+  footer.append(el('h1', 'fig-title', c.title))
+  const captionBody = c.note ?? c.sub ?? ''
+  if (c.lead || captionBody) {
+    footer.append(el('p', 'fig-caption', (c.lead ? `<strong>${c.lead}</strong> ` : '') + captionBody))
+  }
+  if (headerTop) sec.append(footer)
 
   const plot = el('div', 'plot ' + c.type)
   if (c.type === 'curve') {
@@ -1721,7 +1660,7 @@ shown.forEach((c, idx) => {
     plot.append(scatterChart(c))
   } else if (c.type === 'ledger') {
     plot.append(ledgerChart(c))
-  } else if (c.type === 'matrix') {
+  } else if (c.type === 'matrix' || c.type === 'changes') {
     plot.append(matrixChart(c))
   } else {
     const items = [...c.items.filter(r => !r.rest).sort((a, b) => b.value - a.value), ...c.items.filter(r => r.rest)]
@@ -1730,14 +1669,7 @@ shown.forEach((c, idx) => {
     items.forEach(r => plot.append(barsRow(c, r, max, total)))
   }
   sec.append(plot)
-
-  const footer = el('footer', 'fig-footer')
-  footer.append(el('h1', 'fig-title', c.title))
-  const captionBody = c.note ?? c.sub ?? ''
-  if (c.lead || captionBody) {
-    footer.append(el('p', 'fig-caption', (c.lead ? `<strong>${c.lead}</strong> ` : '') + captionBody))
-  }
-  sec.append(footer)
+  if (!headerTop) sec.append(footer)
 
   if (c.facts) {
     const facts = el('div', 'facts')

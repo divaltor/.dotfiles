@@ -39,8 +39,6 @@
   body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 56px 72px 56px; }
   code { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
 
-  .fig-rail { padding-bottom: 13px; margin-bottom: 26px; border-bottom: 1px solid var(--line); font: 400 11.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
-  .fig-rail b { color: var(--accent); font-weight: 500; margin-right: 8px; }
   .panel + .panel { margin-top: 32px; }
   .panel h2 { font: 500 17px/1 var(--sans); margin-bottom: 4px; }
   .panel svg { display: block; overflow: visible; }
@@ -49,6 +47,7 @@
   svg text.num, svg text.span-label.quiet { fill: var(--muted); }
   svg text .mono { font-family: var(--mono); font-size: 14px; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
   svg text.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+  .fig-header { margin-bottom: 32px; }
   .fig-footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
   .fig-title { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; text-wrap: balance; max-width: 56ch; }
   .fig-caption { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
@@ -59,7 +58,7 @@
 <main id="page"></main>
 
 <script>
-// Example from a past Redshift fix. Replace every value with the facts of your change.
+// Example: a driver's implicit transaction breaks a stored procedure. Replace every value with the facts of your change.
 // participants: lifelines, left to right. Keep 3 to 4; the right gutter holds the span brackets.
 // panels: one per case (before, after), stacked. `tone` colors the panel name: 'worse' or 'accent'.
 // messages: one row each, numbered. `from`/`to` index participants; `reply: true` draws it dashed, for
@@ -68,42 +67,41 @@
 // spans [from, to] (inclusive message indexes) draw a bracket in the right gutter, such as a transaction
 //   or a lock. `tone` colors it ('accent', 'worse', 'context'); `dashed` marks work that did not hold,
 //   such as a rollback. `label` may hold one line break (\n).
+// header: 'top' (default) puts the title and caption above the figure; 'bottom' puts them under it; also ?header=bottom.
 // The page refuses to render when a message label runs into the bracket gutter.
 const DATA = {
-  fig: 'FIG. 01',
-  rail: 'Redshift procedure call / transactions',
-  participants: ['Airflow task', 'Redshift session', 'Procedure'],
+  participants: ['Job runner', 'Database session', 'Procedure'],
   panels: [
     {
-      name: 'before: autocommit off', tone: 'worse',
+      name: 'autocommit off', tone: 'worse',
       messages: [
-        { from: 0, to: 1, text: '`BEGIN` sent by the driver' },
-        { from: 0, to: 2, text: '`CALL sp_load_exploratory_adserver_log_event`' },
-        { from: 2, to: 1, text: '`SELECT … INTO #TmpClicks`' },
+        { from: 0, to: 1, text: 'driver sends `BEGIN`' },
+        { from: 0, to: 2, text: '`CALL load_daily_events()`' },
+        { from: 2, to: 1, text: '`SELECT … INTO temp_events`' },
         { from: 2, to: 1, text: '`TRUNCATE` staging fails: `0A000`', tone: 'worse' },
-        { from: 1, to: 0, text: 'rollback, task fails and retries', reply: true },
+        { from: 1, to: 0, text: 'task fails and retries', reply: true },
       ],
-      spans: [{ from: 0, to: 4, label: 'one transaction,\nrolled back', tone: 'worse', dashed: true }],
+      spans: [{ from: 0, to: 4, label: 'rolled back', tone: 'worse', dashed: true }],
     },
     {
-      name: 'after: autocommit on', tone: 'accent',
+      name: 'autocommit on', tone: 'accent',
       messages: [
-        { from: 0, to: 2, text: '`CALL` at top level, no `BEGIN`', tone: 'accent' },
-        { from: 2, to: 1, text: '`SELECT … INTO #TmpClicks`' },
+        { from: 0, to: 2, text: '`CALL`', tone: 'accent' },
+        { from: 2, to: 1, text: '`SELECT … INTO temp_events`' },
         { from: 2, to: 1, text: '`TRUNCATE` staging', tone: 'accent' },
         { from: 2, to: 1, text: '`INSERT` staging' },
         { from: 2, to: 1, text: '`DELETE` + `INSERT` main table' },
-        { from: 1, to: 0, text: '`CALL` returns, task succeeds', reply: true },
+        { from: 1, to: 0, text: 'task succeeds', reply: true },
       ],
       spans: [
         { from: 0, to: 2, label: 'commits at\n`TRUNCATE`', tone: 'context' },
-        { from: 3, to: 5, label: 'commit together\nwhen `CALL` ends', tone: 'accent' },
+        { from: 3, to: 5, label: 'commit when\n`CALL` ends', tone: 'accent' },
       ],
     },
   ],
-  title: 'With autocommit on, no transaction wraps the procedure call, so its <code>TRUNCATE</code> runs',
-  lead: 'Redshift rejects TRUNCATE inside a transaction block.',
-  note: 'A failure after the TRUNCATE leaves the staging table empty instead of rolled back.',
+  title: 'Without the driver\'s <code>BEGIN</code>, the procedure\'s <code>TRUNCATE</code> runs',
+  lead: 'The database rejects TRUNCATE inside a transaction.',
+  note: 'The cost: a failure after step 3 leaves staging empty.',
 }
 
 const params = new URLSearchParams(location.search)
@@ -129,7 +127,11 @@ function richText(text, attrs) {
 }
 
 const page = document.getElementById('page')
-page.append(el('div', 'fig-rail', `<b>${DATA.fig}</b>${DATA.rail}`))
+const headerTop = (new URLSearchParams(location.search).get('header') ?? DATA.header) !== 'bottom'
+const footer = el('div', headerTop ? 'fig-header' : 'fig-footer')
+footer.append(el('h1', 'fig-title', DATA.title))
+if (DATA.lead || DATA.note) footer.append(el('p', 'fig-caption', (DATA.lead ? `<strong>${DATA.lead}</strong> ` : '') + (DATA.note ?? '')))
+if (headerTop) page.append(footer)
 
 function drawPanel(panel) {
   const box = el('section', 'panel')
@@ -171,8 +173,10 @@ function drawPanel(panel) {
 
   for (const s of panel.spans ?? []) {
     const x = plotW + 16, y1 = rowY(s.from) - 26, y2 = rowY(s.to) + 8, c = color(s.tone)
+    // Caps stay solid so a dashed bracket still shows where it starts and ends.
+    svg.append(svgEl('path', { d: `M${x},${y1} H${x + 8} M${x + 8},${y2} H${x}`, fill: 'none', stroke: c, 'stroke-width': 1.5 }))
     svg.append(svgEl('path', {
-      d: `M${x},${y1} H${x + 8} V${y2} H${x}`, fill: 'none', stroke: c, 'stroke-width': 1.5,
+      d: `M${x + 8},${y1} V${y2}`, fill: 'none', stroke: c, 'stroke-width': 1.5,
       ...(s.dashed ? { 'stroke-dasharray': '4 5' } : {}),
     }))
     const lines = s.label.split('\n'), mid = (y1 + y2) / 2 - (lines.length - 1) * 10 + 5
@@ -188,10 +192,7 @@ function drawPanel(panel) {
 }
 
 const panels = DATA.panels.map(drawPanel)
-const footer = el('div', 'fig-footer')
-footer.append(el('h1', 'fig-title', DATA.title))
-if (DATA.lead || DATA.note) footer.append(el('p', 'fig-caption', (DATA.lead ? `<strong>${DATA.lead}</strong> ` : '') + (DATA.note ?? '')))
-page.append(footer)
+if (!headerTop) page.append(footer)
 
 document.fonts.ready.then(() => {
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
