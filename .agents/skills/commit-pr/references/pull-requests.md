@@ -138,7 +138,7 @@ What does this part carry?
 ├── Steps that must happen in order       → one arrow line: a → b → c
 ├── 3+ cases compared on 2+ attributes    → table (see the table test)
 ├── 2 cases, or 1 attribute               → one sentence: `160 MiB → 76 MiB`
-├── A flow, state change, or alignment    → ASCII in a `text` block
+├── A flow, state change, or alignment    → PNG from `creating-visuals`
 │   that prose needs 3+ lines for           (see Diagrams)
 ├── Raw measurement dumps                 → <details> with the numbers
 └── Anything else                         → prose sentences, never bullets
@@ -253,8 +253,13 @@ only) → enable CI deploys in Financial-Times/data-platform-redshift-ddls-backu
   style, performance notes, or general caution.
 - **Diagrams:** only when the why has visual shape (before/after flow, state
   change, request lifecycle) and prose needs 3+ lines. Max 5 rows, labels
-  instead of raw data. Pick the shape with the `ascii-diagrams` skill;
-  prefer ASCII in a `text` block and use Mermaid only for branching graphs.
+  instead of raw data. Draw it as a PNG with the
+  `creating-visuals` skill and embed it with `![alt](url)`. `gh` cannot
+  upload images: in the PR page, dispatch `dragenter`, `dragover` and `drop`
+  with the PNG in a `DataTransfer` on the comment textarea (browse
+  extension, with `network.start()` running first or the upload stalls),
+  copy the `user-attachments` URL it inserts, then clear the textarea
+  without posting.
 
 Layout B where no single line of code decides it, so the evidence is a
 number, an alert carries a risky order, and raw numbers sit in `<details>`:

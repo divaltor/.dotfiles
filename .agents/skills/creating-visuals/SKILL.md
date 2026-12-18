@@ -1,6 +1,6 @@
 ---
 name: creating-visuals
-description: "Creates clean still PNG charts, conceptual curves, diagrams, timelines, and block architectures (light warm off-white or dark Graphite 900) in Geist Sans and Geist Mono. Covers conceptual/comparative trajectories, architecture and cloud topologies, codebase module layers, request and state pipelines, before/after PR deltas, indexed growth, cumulative distributions, strip plots, scatter tradeoffs, derivation ledgers, comparison matrices, and async timelines. Use whenever asked to visualize, diagram, chart, illustrate, present, or visually explain architecture, code structure, system behavior, concepts, measurements, tradeoffs, or PR changes as an image or card. Not for videos (use package-my-work) or plain-text ASCII (use ascii-diagrams)."
+description: "Creates clean still PNG charts, conceptual curves, diagrams, timelines, and block architectures (light warm off-white or dark Graphite 900) in Geist Sans and Geist Mono. Covers conceptual/comparative trajectories, architecture and cloud topologies, codebase module layers, request and state pipelines, before/after PR deltas, indexed growth, cumulative distributions, strip plots, scatter tradeoffs, derivation ledgers, comparison matrices, and async timelines. Use whenever asked to visualize, diagram, chart, illustrate, present, or visually explain architecture, code structure, system behavior, concepts, measurements, tradeoffs, or PR changes as an image or card. Not for videos (use package-my-work)."
 ---
 
 # Creating visuals

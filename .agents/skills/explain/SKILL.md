@@ -1,6 +1,6 @@
 ---
 name: explain
-description: "Explain code, changes, architecture, or technical concepts when the user asks for an explanation. Choose the clearest medium: concise prose, code-shape sketches, diffs, call/component/file trees, Mermaid, or a focused HTML artifact. For ASCII-only output, charts with real numbers, wireframes, flamegraphs, XY plots, memory layouts, or when the user asks for ASCII diagrams, use the ascii-diagrams skill."
+description: "Explain code, changes, architecture, or technical concepts when the user asks for an explanation. Choose the clearest medium: concise prose, code-shape sketches, diffs, call/component/file trees, Mermaid, or a focused HTML artifact. For charts with real numbers, timelines, profiles, and architecture images, use the creating-visuals skill."
 metadata:
   scope: local
 ---
@@ -17,8 +17,8 @@ in under 10 words. Show contrasts as two code lines or a two-row table, not pros
 
 Precedence: if the active agent defines a communication or diagram style,
 it wins over this skill. Mermaid fences render natively in the OpenCode TUI,
-so use them freely there; in GitHub PRs, follow the ascii-diagrams routing,
-which prefers ASCII; HTML artifacts still need an explicit user request or a
+so use them freely there; in GitHub PRs, draw diagrams and charts as PNGs with
+the creating-visuals skill; HTML artifacts still need an explicit user request or a
 confirmed rendered target.
 
 Every code-shaped artifact goes in a fenced block — source code, pseudocode,
@@ -36,8 +36,7 @@ who calls whom, in what order   call tree
 what lives where                component / file tree
 which branch runs               pseudocode or control-flow diff
 flow, sequence, state           mermaid fence
-timing, profile, memory         ascii-diagrams skill
-numbers, chart, wireframe       ascii-diagrams skill (renders it)
+timing, profile, numbers        creating-visuals skill (PNG)
 architecture, chart, image      creating-visuals skill (PNG/HTML)
 visual UI, dense concept        HTML artifact or creating-visuals (request only)
 ```
