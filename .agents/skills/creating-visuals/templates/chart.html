@@ -50,11 +50,12 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; }
-  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 50px 72px 50px; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 40px 72px 40px; }
   code, .id, .mono { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; font-variant-numeric: tabular-nums; }
 
-  .chart + .chart { margin-top: 80px; padding-top: 64px; border-top: 1px solid var(--line); }
-  .fig-header { margin-bottom: 32px; }
+  .chart + .chart { margin-top: 56px; padding-top: 44px; border-top: 1px solid var(--line); }
+  .fig-header { margin-bottom: 24px; }
+  .measure { font: 400 15px/1.3 var(--sans); color: var(--muted); margin-bottom: 14px; }
   .fig-footer { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line-subtle); }
   h1, .fig-title { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; max-width: 56ch; }
   .sub, .fig-caption { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
@@ -158,6 +159,10 @@
 //               Untoned cells are muted; tone only the after cells that break callers (`worse`). Never strike through.
 // Optional fields on any chart:
 //   header:     'top' (default) puts title + caption above the plot; 'bottom' puts them under it; also ?header=bottom
+//   measure:    required on value charts: the quantity the axis measures, without its unit (the last tick has it),
+//               such as 'Image size'. Drawn right above the plot, where the eye lands first
+//   better:     'lower' or 'higher', required on comparison charts; appends ', lower is better' to the measure
+//               and colors regressions
 //   lead:       optional bold sentence opener for the bottom caption (e.g. 'Measured in staging.')
 //   theme:      'light' (default warm off-white) or 'dark' (Graphite 900); also passable via ?theme=dark
 //   accent / colors: accent overrides via alias ('blue'|'sky'|'coral'|'sage'|'amber'|'crimson'|'mono') or CSS
@@ -191,6 +196,7 @@ const ACCENTS_DARK = {
 const DATA = [
   {
     type: 'curve',
+    measure: 'Benchmark score',
     title: 'How models absorb the harness',
     note: 'Harness lift peaks at agent loops, then shrinks as each trick moves into the weights. A sketch, not measured data.',
     domain: [0, 100], ticks: [0, 50, 100], unit: '%',
@@ -211,6 +217,8 @@ const DATA = [
   },
   {
     type: 'reduction',
+    better: 'lower',
+    measure: 'Worker memory at startup',
     title: 'Deferring imports cut worker memory by 32%',
     lead: 'Measured in staging.',
     note: 'Named services use medians of 5 boots. Stippled spans mark memory freed before the first request.',
@@ -224,6 +232,8 @@ const DATA = [
   },
   {
     type: 'stacked',
+    better: 'lower',
+    measure: 'Worker memory',
     title: 'Both changes together cut worker memory by 29% to 39%',
     note: 'Read after a full GC. Without the freeze, repeated runs ranged up to 26 MB higher.',
     unit: 'MB', domain: [0, 500], ticks: [0, 250, 500],
@@ -243,6 +253,8 @@ const DATA = [
   },
   {
     type: 'grouped',
+    better: 'lower',
+    measure: 'Config load CPU time',
     title: 'Two changes cut mean config load CPU from 1,158 ms to 225 ms',
     sub: 'CPU of the forked loader across 300 sampled config files.',
     unit: 'ms', domain: [0, 2000], ticks: [0, 500, 1000, 1500, 2000],
@@ -263,6 +275,8 @@ const DATA = [
   },
   {
     type: 'columns',
+    better: 'lower',
+    measure: 'Config load CPU time',
     title: 'Two changes cut mean config load CPU from 1,158 ms to 225 ms',
     sub: 'CPU of the forked loader across 300 sampled config files.',
     unit: 'ms', domain: [0, 2000], ticks: [0, 500, 1000, 1500, 2000],
@@ -279,6 +293,8 @@ const DATA = [
   },
   {
     type: 'waterfall',
+    better: 'lower',
+    measure: 'Worker memory',
     title: 'Three changes cut worker memory from 409 MB to 251 MB',
     note: '<code>billing-export</code>, read after a full GC. The lazy index adds 8 MB once per process.',
     unit: 'MB', domain: [0, 450], ticks: [0, 100, 200, 300, 400],
@@ -327,6 +343,7 @@ const DATA = [
   },
   {
     type: 'bars',
+    measure: 'Services owned',
     share: true,
     title: 'Two teams own 543 of the 712 services',
     note: 'Counted from the <code>owner</code> field in each service manifest.',
@@ -340,6 +357,7 @@ const DATA = [
   },
   {
     type: 'indexed',
+    measure: 'Growth since week 1',
     title: 'Batching raised worker throughput 3.1× while API traffic grew 1.3×',
     note: 'Completed tasks per pod each week, indexed to week 1. Raw volume differs by 3× across queues.',
     x: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7'],
@@ -355,6 +373,7 @@ const DATA = [
   },
   {
     type: 'cumulative',
+    measure: 'Share of queries finished',
     scale: 'log',
     title: '90% of queries now finish within 42 ms, down from 180 ms',
     note: '12,400 read queries measured at the API gateway on warm caches. The cold-start tail above 500 ms did not change.',
@@ -382,6 +401,8 @@ const DATA = [
   },
   {
     type: 'strip',
+    better: 'lower',
+    measure: 'Memory per boot',
     title: 'Lazy imports cut median memory by 27% to 48% and tightened the spread',
     note: '12 boots per service; the bar marks the median. The before-change GC tail reaches 405 MB, which a median alone would hide.',
     unit: 'MB',
@@ -1464,15 +1485,15 @@ function stripChart(c) {
       s += text(0, yA + 5, 'after', col, 'start', 500)
       drawDots(r.after, yA, col, false)
       const pctCh = Math.round((medA / medB - 1) * 100)
-      s += text(W - rightPad + 16, yB + 5, fmt(medB), 'var(--muted)', 'start', 400)
-      s += text(W - rightPad + 16, yA + 5, `${fmt(medA)} <tspan dx="6" font-weight="400">(${pctCh < 0 ? '\u2212' : '+'}${Math.abs(pctCh)}%)</tspan>`, col, 'start', 500)
+      s += text(W - rightPad + 16, yB + 5, `${fmt(medB)} ${c.unit}`, 'var(--muted)', 'start', 400)
+      s += text(W - rightPad + 16, yA + 5, `${fmt(medA)} ${c.unit} <tspan dx="6" font-weight="400">(${pctCh < 0 ? '\u2212' : '+'}${Math.abs(pctCh)}%)</tspan>`, col, 'start', 500)
     } else {
       const yC = top + 24
       const col = r.highlight ? 'var(--accent)' : 'var(--muted)'
       s += `<g${r.id ? ' class="id"' : ''}>${text(0, yC + 5, r.name, r.highlight ? 'var(--ink)' : 'var(--muted)', 'start', r.highlight ? 500 : 400)}</g>`
       s += `<line x1="${left}" y1="${yC}" x2="${W - rightPad}" y2="${yC}" stroke="var(--line)" stroke-width="1"/>`
       const med = drawDots(r.values, yC, col, !r.highlight)
-      s += text(W - rightPad + 16, yC + 5, fmt(med), col, 'start', r.highlight ? 500 : 400)
+      s += text(W - rightPad + 16, yC + 5, `${fmt(med)} ${c.unit}`, col, 'start', r.highlight ? 500 : 400)
     }
   })
 
@@ -1613,6 +1634,20 @@ const urlColors = Object.fromEntries(ACCENT_KEYS.map(k => [k, params.get(k)]).fi
 const hasUrlColors = Object.keys(urlColors).length > 0
 const shown = only == null ? DATA : DATA.filter((c, i) => c.type === only || String(i + 1) === only)
 if (!shown.length) throw new Error(`no chart matches ?chart=${only}`)
+// The reader's eye lands on the plot first, so the plot itself must say what it measures.
+const NEEDS_MEASURE = ['curve', 'reduction', 'stacked', 'grouped', 'columns', 'waterfall', 'bars', 'indexed', 'cumulative', 'strip']
+const unlabeled = shown.find(c => NEEDS_MEASURE.includes(c.type) && !c.measure)
+if (unlabeled) {
+  document.body.dataset.error = `${unlabeled.type} chart "${unlabeled.title}" needs a measure, such as 'Image size'`
+  throw new Error(document.body.dataset.error)
+}
+// A comparison can land above or below its baseline, so the reader should never have to infer which way is good.
+const NEEDS_BETTER = ['reduction', 'stacked', 'grouped', 'columns', 'waterfall', 'strip']
+const undirected = shown.find(c => NEEDS_BETTER.includes(c.type) && !['lower', 'higher'].includes(c.better))
+if (undirected) {
+  document.body.dataset.error = `${undirected.type} chart "${undirected.title}" needs better: 'lower' or 'higher'`
+  throw new Error(document.body.dataset.error)
+}
 const theme = (params.get('theme') ?? (shown.length === 1 ? shown[0].theme : null) ?? 'light').toLowerCase()
 if (theme === 'dark') document.documentElement.dataset.theme = 'dark'
 const isDark = theme === 'dark'
@@ -1634,6 +1669,14 @@ shown.forEach((c, idx) => {
     footer.append(el('p', 'fig-caption', (c.lead ? `<strong>${c.lead}</strong> ` : '') + captionBody))
   }
   if (headerTop) sec.append(footer)
+  let measureEl = null
+  if (c.measure) {
+    // Start the label where the bars start, so it reads as the axis title rather than a row heading.
+    const plotLeft = { stacked: c.orientation === 'vertical' ? 0 : c.left ?? 200, grouped: c.left ?? 240, strip: c.left ?? 176, bars: 240 }[c.type] ?? 0
+    const m = el('p', 'measure', c.measure + (c.better ? `, ${c.better} is better` : ''))
+    m.style.paddingLeft = plotLeft + 'px'
+    measureEl = m
+  }
 
   const plot = el('div', 'plot ' + c.type)
   if (c.type === 'curve') {
@@ -1669,6 +1712,8 @@ shown.forEach((c, idx) => {
     items.forEach(r => plot.append(barsRow(c, r, max, total)))
   }
   sec.append(plot)
+  // A legend names the series, so the axis title belongs between it and the bars.
+  if (measureEl) { const legend = plot.querySelector('.legend'); legend ? legend.after(measureEl) : plot.before(measureEl) }
   if (!headerTop) sec.append(footer)
 
   if (c.facts) {
