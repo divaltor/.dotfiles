@@ -33,6 +33,8 @@ What does the work explain or change for the reader?
 │   → templates/timeline.html (edit DATA only)
 ├── Changes who calls whom, in what order, or what commits together (calls, transactions, handshakes)
 │   → templates/sequence.html (edit DATA only: before/after panels of numbered messages, span brackets)
+├── Changes which storage blocks a filter reads (sort key, encoding, partitioning, zone maps)
+│   → templates/strips.html (edit DATA only: one panel per case, block strips on one sorted axis, filter window)
 ├── Changes a tight before/after structural mechanism (split, hop, overlap)
 │   → templates/diagram.html (5 constructions in reference/visualization.md)
 ├── Explains architecture, stack topology, code modules, or free-flow systems
