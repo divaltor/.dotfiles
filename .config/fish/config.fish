@@ -116,6 +116,13 @@ if type -q yt-dlp
             set js_runtime --js-runtimes node
         end
 
+        # yt-dlp skips files that already exist, so download into a fresh
+        # directory and move results into place with a "#N " prefix on clashes.
+        set -l out_dir "$HOME/youtube"
+        mkdir -p "$out_dir"
+        set -l tmp_dir (mktemp -d "$out_dir/.mp4.XXXXXX")
+        or return
+
         yt-dlp \
             $js_runtime \
             --ffmpeg-location "$ffmpeg_dir" \
@@ -124,10 +131,29 @@ if type -q yt-dlp
             --remux-video mp4 \
             --sponsorblock-remove sponsor \
             --extractor-args "youtube:player-client=default,-tv_simply" \
-            -o "$HOME/youtube/%(title)s.%(ext)s" \
+            -P "$tmp_dir" \
+            -o "%(title)s.%(ext)s" \
             --remote-components ejs:github \
             $format_args \
             $argv
+        set -l yt_status $status
+
+        for file in $tmp_dir/*
+            if not test -f "$file"; or string match -qr '\.(part|ytdl)$' -- "$file"
+                continue
+            end
+            set -l name (path basename "$file")
+            set -l dest "$out_dir/$name"
+            set -l n 0
+            while test -e "$dest"
+                set n (math $n + 1)
+                set dest "$out_dir/#$n $name"
+            end
+            mv -n "$file" "$dest"
+            and echo "mp4: saved $dest"
+        end
+        rm -rf "$tmp_dir"
+        return $yt_status
     end
 end
 
