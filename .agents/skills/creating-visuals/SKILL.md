@@ -31,6 +31,8 @@ What does the work explain or change for the reader?
 │     └── options compared across differing attributes  → type: 'matrix'
 ├── Fixes behaviour about time or order (leak, race, retry, lifetime)
 │   → templates/timeline.html (edit DATA only)
+├── Changes who calls whom, in what order, or what commits together (calls, transactions, handshakes)
+│   → templates/sequence.html (edit DATA only: before/after panels of numbered messages, span brackets)
 ├── Changes a tight before/after structural mechanism (split, hop, overlap)
 │   → templates/diagram.html (5 constructions in reference/visualization.md)
 ├── Explains architecture, stack topology, code modules, or free-flow systems

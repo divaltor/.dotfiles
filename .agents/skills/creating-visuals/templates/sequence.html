@@ -1,0 +1,210 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Geist'; font-weight: 100 900; src: url('file://{{FONTS}}/Geist.ttf'); }
+  @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('file://{{FONTS}}/GeistMono.ttf'); }
+
+  :root {
+    color-scheme: light;
+    --bg: #FAF9F5;
+    --line: #D9D7D2;
+    --line-strong: #BFBDB9;
+    --context: #A3A19D;
+    --muted: #6D6C67;
+    --ink: #1F1E1C;
+    --accent: oklch(0.55 0.14 255);
+    --worse: #C23B3B;
+    --success: #5B7457;
+    --warning: #906102;
+    --sans: 'Geist', sans-serif;
+    --mono: 'Geist Mono', monospace;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1F1E1C;
+    --line: #3B3A38;
+    --line-strong: #535250;
+    --context: #6D6C69;
+    --muted: #A3A19F;
+    --ink: #F3F1EC;
+    --accent: oklch(0.75 0.11 255);
+    --worse: #F17771;
+    --success: #90AA8D;
+    --warning: #E5B46C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; padding: 56px 72px 56px; }
+  code { font-family: var(--mono); font-weight: 450; font-size: 0.94em; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
+
+  .fig-rail { padding-bottom: 13px; margin-bottom: 26px; border-bottom: 1px solid var(--line); font: 400 11.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
+  .fig-rail b { color: var(--accent); font-weight: 500; margin-right: 8px; }
+  .panel + .panel { margin-top: 32px; }
+  .panel h2 { font: 500 17px/1 var(--sans); margin-bottom: 4px; }
+  .panel svg { display: block; overflow: visible; }
+  svg text { font: 400 15px/1 var(--sans); fill: var(--ink); stroke: none; }
+  svg text.head { font-weight: 500; }
+  svg text.num, svg text.span-label.quiet { fill: var(--muted); }
+  svg text .mono { font-family: var(--mono); font-size: 14px; font-feature-settings: 'calt' 0, 'liga' 0, 'dlig' 0; }
+  svg text.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+  .fig-footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .fig-title { font: 500 24px/1.24 var(--sans); letter-spacing: -0.025em; text-wrap: balance; max-width: 56ch; }
+  .fig-caption { font: 400 15.5px/1.54 var(--sans); color: var(--muted); margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
+  .fig-caption strong { font-weight: 500; color: var(--ink); }
+</style>
+</head>
+<body>
+<main id="page"></main>
+
+<script>
+// Example from a past Redshift fix. Replace every value with the facts of your change.
+// participants: lifelines, left to right. Keep 3 to 4; the right gutter holds the span brackets.
+// panels: one per case (before, after), stacked. `tone` colors the panel name: 'worse' or 'accent'.
+// messages: one row each, numbered. `from`/`to` index participants; `reply: true` draws it dashed, for
+//   a return or result rather than a request. `tone: 'worse'` marks the failing step, `tone: 'accent'` the one the title
+//   is about. Wrap identifiers in backticks to set them in mono.
+// spans [from, to] (inclusive message indexes) draw a bracket in the right gutter, such as a transaction
+//   or a lock. `tone` colors it ('accent', 'worse', 'context'); `dashed` marks work that did not hold,
+//   such as a rollback. `label` may hold one line break (\n).
+// The page refuses to render when a message label runs into the bracket gutter.
+const DATA = {
+  fig: 'FIG. 01',
+  rail: 'Redshift procedure call / transactions',
+  participants: ['Airflow task', 'Redshift session', 'Procedure'],
+  panels: [
+    {
+      name: 'before: autocommit off', tone: 'worse',
+      messages: [
+        { from: 0, to: 1, text: '`BEGIN` sent by the driver' },
+        { from: 0, to: 2, text: '`CALL sp_load_exploratory_adserver_log_event`' },
+        { from: 2, to: 1, text: '`SELECT … INTO #TmpClicks`' },
+        { from: 2, to: 1, text: '`TRUNCATE` staging fails: `0A000`', tone: 'worse' },
+        { from: 1, to: 0, text: 'rollback, task fails and retries', reply: true },
+      ],
+      spans: [{ from: 0, to: 4, label: 'one transaction,\nrolled back', tone: 'worse', dashed: true }],
+    },
+    {
+      name: 'after: autocommit on', tone: 'accent',
+      messages: [
+        { from: 0, to: 2, text: '`CALL` at top level, no `BEGIN`', tone: 'accent' },
+        { from: 2, to: 1, text: '`SELECT … INTO #TmpClicks`' },
+        { from: 2, to: 1, text: '`TRUNCATE` staging', tone: 'accent' },
+        { from: 2, to: 1, text: '`INSERT` staging' },
+        { from: 2, to: 1, text: '`DELETE` + `INSERT` main table' },
+        { from: 1, to: 0, text: '`CALL` returns, task succeeds', reply: true },
+      ],
+      spans: [
+        { from: 0, to: 2, label: 'commits at\n`TRUNCATE`', tone: 'context' },
+        { from: 3, to: 5, label: 'commit together\nwhen `CALL` ends', tone: 'accent' },
+      ],
+    },
+  ],
+  title: 'With autocommit on, no transaction wraps the procedure call, so its <code>TRUNCATE</code> runs',
+  lead: 'Redshift rejects TRUNCATE inside a transaction block.',
+  note: 'A failure after the TRUNCATE leaves the staging table empty instead of rolled back.',
+}
+
+const params = new URLSearchParams(location.search)
+const theme = (params.get('theme') ?? DATA.theme ?? 'light').toLowerCase()
+if (theme === 'dark') document.documentElement.dataset.theme = 'dark'
+const accent = params.get('accent') ?? DATA.accent
+if (accent) document.documentElement.style.setProperty('--accent', accent)
+
+const NS = 'http://www.w3.org/2000/svg'
+const W = 936, GUTTER = 196, PAD = 64, HEAD = 34, ROW = 44
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
+const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e }
+const color = tone => (tone ? `var(--${tone})` : 'var(--muted)')
+
+// Backticked parts become mono tspans so identifiers read as code.
+function richText(text, attrs) {
+  const t = svgEl('text', attrs)
+  text.split('`').forEach((part, i) => {
+    if (!part) return
+    const s = svgEl('tspan', i % 2 ? { class: 'mono' } : {}); s.textContent = part; t.append(s)
+  })
+  return t
+}
+
+const page = document.getElementById('page')
+page.append(el('div', 'fig-rail', `<b>${DATA.fig}</b>${DATA.rail}`))
+
+function drawPanel(panel) {
+  const box = el('section', 'panel')
+  const name = el('h2', '', panel.name); name.style.color = color(panel.tone)
+  box.append(name)
+  const plotW = W - GUTTER, n = DATA.participants.length
+  const lx = i => PAD + (plotW - 2 * PAD) / (n - 1) * i
+  const H = HEAD + panel.messages.length * ROW + 8
+  const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` })
+  const defs = svgEl('defs', {})
+  for (const tone of ['muted', 'worse', 'accent']) {
+    const m = svgEl('marker', { id: `arrow-${tone}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' })
+    m.append(svgEl('path', { d: 'M1,1 L9,5 L1,9', fill: 'none', stroke: `var(--${tone})`, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }))
+    defs.append(m)
+  }
+  svg.append(defs)
+
+  DATA.participants.forEach((p, i) => {
+    const t = svgEl('text', { class: 'head', x: lx(i), y: 16, 'text-anchor': 'middle' }); t.textContent = p
+    svg.append(t, svgEl('line', { x1: lx(i), x2: lx(i), y1: HEAD - 6, y2: H, stroke: 'var(--line)', 'stroke-width': 1 }))
+  })
+
+  const labels = []
+  const rowY = i => HEAD + i * ROW + 30
+  panel.messages.forEach((m, i) => {
+    const y = rowY(i), x1 = lx(m.from), x2 = lx(m.to), dir = Math.sign(x2 - x1)
+    const tone = m.tone ?? 'muted'
+    svg.append(svgEl('line', {
+      x1: x1 + dir * 4, x2: x2 - dir * 3, y1: y, y2: y, stroke: `var(--${tone})`,
+      'stroke-width': m.tone ? 1.5 : 1.25, 'marker-end': `url(#arrow-${tone})`,
+      ...(m.reply ? { 'stroke-dasharray': '4 5' } : {}),
+    }))
+    const x = Math.min(x1, x2) + 10
+    const num = svgEl('text', { class: 'num halo', x, y: y - 9 }); num.textContent = String(i + 1)
+    const label = richText(m.text, { class: 'halo', x: x + 18, y: y - 9 })
+    if (m.tone) label.style.fill = `var(--${m.tone})`
+    svg.append(num, label); labels.push(label)
+  })
+
+  for (const s of panel.spans ?? []) {
+    const x = plotW + 16, y1 = rowY(s.from) - 26, y2 = rowY(s.to) + 8, c = color(s.tone)
+    svg.append(svgEl('path', {
+      d: `M${x},${y1} H${x + 8} V${y2} H${x}`, fill: 'none', stroke: c, 'stroke-width': 1.5,
+      ...(s.dashed ? { 'stroke-dasharray': '4 5' } : {}),
+    }))
+    const lines = s.label.split('\n'), mid = (y1 + y2) / 2 - (lines.length - 1) * 10 + 5
+    lines.forEach((line, k) => {
+      const t = richText(line, { class: 'span-label' + (s.tone === 'context' ? ' quiet' : ''), x: x + 20, y: mid + k * 20 })
+      if (s.tone !== 'context') t.style.fill = c
+      svg.append(t)
+    })
+  }
+  box.append(svg)
+  page.append(box)
+  return { labels, limit: plotW + 8 }
+}
+
+const panels = DATA.panels.map(drawPanel)
+const footer = el('div', 'fig-footer')
+footer.append(el('h1', 'fig-title', DATA.title))
+if (DATA.lead || DATA.note) footer.append(el('p', 'fig-caption', (DATA.lead ? `<strong>${DATA.lead}</strong> ` : '') + (DATA.note ?? '')))
+page.append(footer)
+
+document.fonts.ready.then(() => {
+  document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
+  try {
+    for (const p of panels) for (const label of p.labels) {
+      const box = label.getBBox()
+      if (box.x + box.width > p.limit) throw new Error(`message "${label.textContent}" runs into the bracket gutter`)
+      // A halo only covers glyph outlines, so a lifeline would still show between letters.
+      label.before(svgEl('rect', { x: box.x - 4, y: box.y - 2, width: box.width + 8, height: box.height + 4, fill: 'var(--bg)' }))
+    }
+  } catch (e) { document.body.dataset.error = e.message; throw e }
+  document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
+})
+</script>
+</body>
+</html>

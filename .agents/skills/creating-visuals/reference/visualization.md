@@ -52,6 +52,7 @@ Use for tight before/after structural diffs. Name the single construction relati
 - **Transfer arrows:** `1.25px`, `4 5` dash, open 45 deg arrowhead, orthogonal elbows with rounded corners (`Q`) so every arrowhead enters strictly vertically or horizontally. Never draw arrows for unchanged parts; use projection guides.
 - **Dimensions:** split dimension lines with open `<` `>` arrowheads only for totals or multi-part spans not already labeled by a single box. Never draw unlabeled dimension arrows or corner ticks.
 - **Timelines (`templates/timeline.html`):** one shared axis of stage boxes; adjacent `set` and `broken` regions merge into one outlined run, with hatching only over broken intervals. Cleared intervals use dashed outlines. Event guides stay 8px clear of bars and text.
+- **Sequences (`templates/sequence.html`):** 3 to 4 lifelines, one stacked panel per case, one numbered message per row. Requests are solid and `reply: true` results are dashed; color only the failing message (`worse`) and the one the title names (`accent`). Right-gutter brackets group messages that share a transaction or lock, dashed when the work did not hold. Labels sit on a `--bg` box so lifelines never cross text, and the page refuses to render a label that runs into the gutter.
 
 ## Free block and architecture diagrams (`templates/blocks.html`)
 
