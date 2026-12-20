@@ -4,6 +4,15 @@ set -euo pipefail
 : "${TAILSCALE_CLIENT_ID:?Set TAILSCALE_CLIENT_ID in the Amp project environment}"
 : "${TAILSCALE_AUDIENCE:?Set TAILSCALE_AUDIENCE in the Amp project environment}"
 
+# Fails outside an Amp orb. Fetch it before touching Tailscale so the logout
+# below can never sign out a runner's own tailnet node.
+identity_token="$(
+  amp orb id-token \
+    --audience "$TAILSCALE_AUDIENCE" \
+    --subject-scope project
+)"
+trap 'unset identity_token' EXIT
+
 sudo systemctl start tailscaled
 
 tailscale_status="$(sudo tailscale status --json 2>/dev/null || true)"
@@ -13,13 +22,6 @@ if jq -e '.BackendState == "Running" and ((.Self.Tags // []) | index("tag:amp-or
 fi
 
 sudo tailscale logout >/dev/null 2>&1 || true
-
-identity_token="$(
-  amp orb id-token \
-    --audience "$TAILSCALE_AUDIENCE" \
-    --subject-scope project
-)"
-trap 'unset identity_token' EXIT
 
 sudo tailscale up \
   --client-id="${TAILSCALE_CLIENT_ID}?ephemeral=true&preauthorized=true" \
