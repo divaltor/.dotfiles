@@ -56,7 +56,8 @@
 - name: Disable Tailscale's built-in updater
   ansible.builtin.command:
     argv: [tailscale, set, --auto-update=false]
-  when: (tailscale_prefs.stdout | from_json).AutoUpdate.Apply | default(false)
+  # A logged-out node reports Apply as null.
+  when: (tailscale_prefs.stdout | from_json).AutoUpdate.Apply | default(false, true)
   changed_when: true
 
 - name: Read Tailscale status
