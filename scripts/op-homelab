@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run a command with the homelab 1Password Environment loaded.
+set -euo pipefail
+
+# Agent shells have no TTY, so the desktop app asks for Touch ID on every op
+# call. A service account token in the macOS Keychain avoids that; without
+# one, op falls back to the desktop app.
+if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]] && command -v security >/dev/null; then
+  if token="$(security find-generic-password -s op-homelab-service-account -w 2>/dev/null)"; then
+    export OP_SERVICE_ACCOUNT_TOKEN="$token"
+  fi
+  unset token
+fi
+
+exec op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- "$@"

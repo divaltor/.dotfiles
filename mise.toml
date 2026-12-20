@@ -6,7 +6,7 @@ opentofu = "latest"
 [tasks.tofu]
 description = "Run OpenTofu in homelab/tofu through 1Password"
 raw_args = true
-run = "op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- tofu -chdir=homelab/tofu"
+run = "{{config_root}}/scripts/op-homelab tofu -chdir=homelab/tofu"
 
 [tasks."tofu:plan"]
 description = "Run OpenTofu plan"
@@ -19,19 +19,19 @@ run = "mise run tofu -- apply"
 [tasks."nixos:install-shared"]
 description = "Install the shared VM with nixos-anywhere through 1Password"
 raw_args = true
-run = "op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- homelab/nixos/install-shared.sh"
+run = "{{config_root}}/scripts/op-homelab homelab/nixos/install-shared.sh"
 
 [tasks.ansible]
 description = "Run ansible in homelab/ansible through 1Password"
 raw_args = true
 dir = "homelab/ansible"
-run = "op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- ansible"
+run = "{{config_root}}/scripts/op-homelab ansible"
 
 [tasks.playbook]
 description = "Run ansible-playbook in homelab/ansible through 1Password"
 raw_args = true
 dir = "homelab/ansible"
-run = "op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- ansible-playbook"
+run = "{{config_root}}/scripts/op-homelab ansible-playbook"
 
 [tasks."ansible:syntax"]
 description = "Syntax-check the site playbook"
@@ -58,13 +58,13 @@ run = "mise run playbook -- playbooks/proxmox_host.yml"
 description = "Run Ansible through Tailscale, including behind a VPN"
 raw_args = true
 dir = "homelab/ansible"
-run = "op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- ansible -i inventory/hosts.yml -e @inventory/tailscale.yml"
+run = "{{config_root}}/scripts/op-homelab ansible -i inventory/hosts.yml -e @inventory/tailscale.yml"
 
 [tasks."playbook:tailscale"]
 description = "Run an Ansible playbook through Tailscale"
 raw_args = true
 dir = "homelab/ansible"
-run = "op run --environment 5hfpicsmni2xf56r2dv5gumz5e -- ansible-playbook -i inventory/hosts.yml -e @inventory/tailscale.yml"
+run = "{{config_root}}/scripts/op-homelab ansible-playbook -i inventory/hosts.yml -e @inventory/tailscale.yml"
 
 [tasks."ansible:ping:tailscale"]
 description = "Ping all Ansible hosts through Tailscale"
