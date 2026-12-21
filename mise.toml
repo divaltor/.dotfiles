@@ -87,21 +87,39 @@ raw_args = true
 run = "scripts/sync-amp-skills.py"
 
 [tasks."agents:sync"]
-description = "Generate personal rules, skills, and MCP configuration for all four clients"
+description = "Sync rules, skills, and MCP config to all four local clients"
 raw_args = true
 run = '''
 #!/usr/bin/env bash
-set -e
-# Rulesync prefers JSONC; keep generated MCP separate from handwritten JSON.
-config="${HOME_DIR:-$HOME}/.config/opencode/opencode.jsonc"
-if [ ! -e "$config" ]; then
-  case " $* " in
-    *" --dry-run "*|*" --check "*) echo "Run mise run agents:sync once to initialize generated OpenCode config" >&2; exit 1 ;;
-  esac
-  mkdir -p "$(dirname "$config")"
-  printf '{}\n' > "$config"
+set -euo pipefail
+is_readonly=false
+case " ${*:-} " in
+  *" --dry-run "*|*" --check "*) is_readonly=true ;;
+esac
+
+if [ "$is_readonly" = false ]; then
+  config="${HOME_DIR:-$HOME}/.config/opencode/opencode.jsonc"
+  if [ ! -e "$config" ]; then
+    mkdir -p "$(dirname "$config")"
+    printf '{}\n' > "$config"
+  fi
+  # Symlink tracked dotfiles skills into ~/.agents/skills so tools reading it
+  # directly never see stale copies alongside private skills.
+  mkdir -p "$HOME/.agents/skills"
+  for skill in "$PWD/.agents/skills"/*/; do
+    [ -d "$skill" ] || continue
+    target="$HOME/.agents/skills/$(basename "$skill")"
+    source="${skill%/}"
+    if [ -L "$target" ] && [ "$(readlink "$target")" = "$source" ]; then
+      continue
+    fi
+    rm -rf "$target"
+    ln -s "$source" "$target"
+  done
 fi
-rulesync generate --global --input-roots .rulesync "$HOME/.agents" .rulesync.local "$@"
+
+# Precedence: private ~/.agents base -> tracked dotfiles .rulesync -> machine .rulesync.local.
+rulesync generate --global --input-roots "$HOME/.agents" .rulesync .rulesync.local "$@"
 '''
 
 [tasks."agents:check"]
@@ -110,4 +128,4 @@ run = 'mise run agents:sync -- --check'
 
 [tasks."agents:export-amp"]
 description = "Render Amp account instructions for publishing through Amp settings"
-run = 'HOME_DIR="$PWD/.amp/in/amp-guidance" rulesync generate --global --targets amp --features rules --input-roots .rulesync "$HOME/.agents" .rulesync.local'
+run = 'HOME_DIR="$PWD/.amp/in/amp-guidance" rulesync generate --global --targets amp --features rules --input-roots "$HOME/.agents" .rulesync .rulesync.local'
