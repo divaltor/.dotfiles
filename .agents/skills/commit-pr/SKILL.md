@@ -88,6 +88,13 @@ when history gives no signal. Recent PR descriptions do not override the
 bold, shape, or stack rules either: many were written by an older version
 of this skill, so copying them repeats its mistakes.
 
+A repo PR template decides the **sections** of a PR description: look for
+`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`,
+`docs/pull_request_template.md`, or `pull_request_template.md` at the root.
+When one exists, fill it in (see "Repo PR templates" in
+`references/pull-requests.md`); this skill still decides what goes inside
+each section.
+
 ## Why-only rule (all artifacts)
 
 Allowed: facts the diff cannot show — failure cause, user or cost impact,

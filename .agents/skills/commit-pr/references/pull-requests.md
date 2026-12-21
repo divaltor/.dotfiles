@@ -158,6 +158,35 @@ What does this part carry?
   after the first sentence. For a bug, prefer the reproducer over the
   deciding line: the reviewer can paste it and watch it fail.
 
+## Repo PR templates
+
+When the repo has a PR template, the description follows it, because
+reviewers in that repo scan for its sections and checklists. The template
+decides the frame; this file decides the words inside it.
+
+- **Keep the frame:** the template's banner, its headings in their order,
+  and its checklists. Delete the `<!-- … -->` placeholder comments.
+- **Write each section in this style:** BLUF, why-only, plain words, one
+  line per paragraph. Each section holds only what its heading asks for,
+  in 1 to 3 short sentences; never repeat a fact in two sections.
+- **Map the parts:** the main why opens the description section, with the
+  chart or code quote right under it. The cause and cost of doing nothing
+  go under motivation. Tradeoffs, the cost, and alerts go under
+  obstacles or decisions. Checks go under validation, stated as facts
+  (`74 unit tests pass locally`), with raw measurements in `<details>`
+  there. Links go under the issue or links section.
+- **Checklists:** keep only the options that apply (for type of change,
+  one ticked option). Tick a requirement box only when you verified it
+  yourself; leave unverified boxes unticked rather than delete them.
+- **Empty sections:** remove a section with nothing true to say, unless the
+  template marks it required; then write `None.`
+- **Template rules win:** a template overrides the default of no body, the
+  header rule, and the bans on generic sections and checklists. Every other
+  rule here still applies. The 150-word limit counts only your prose, not
+  the template's banner, headings, checklists, or `<details>`.
+
+With no template, use the layouts below.
+
 ## PR descriptions
 
 Only after the body gate passes, pick the layout:
@@ -247,7 +276,8 @@ only) → enable CI deploys in Financial-Times/data-platform-redshift-ddls-backu
   exceeds 150 visible words and has two separate topics; max 2.
 - **No generic sections:** no `Summary`, `Why`, `Changes`, `Notes`,
   `Validation`, `Test plan`, checklists, or `As a... I want...`, unless the
-  user explicitly asks for a structured format.
+  repo has a PR template or the user explicitly asks for a structured
+  format.
 - **GitHub alerts** (`> [!WARNING]`) only for a problem the reader can cause
   or miss: silent data loss, an outage, an irreversible step. Never for
   style, performance notes, or general caution.
@@ -333,10 +363,14 @@ not be met and the user must decide.
    deciding line when one exists; every table passes the table test; ≤1
    code quote and ≤1 table or diagram.
 7. No em dashes, slop verbs, or label lead-ins.
-8. No `#`/`##`; alert only for a real risk; no stack or merge-order line
-   unless the order is a requirement the UI cannot show.
-9. Visible text ≤150 words (comments ≤80); cold-reader check if >80.
-10. Real newlines, no literal `\n`; each paragraph on one line, no hard
+8. No `#`/`##` except the repo template's own headings; alert only for a
+   real risk; no stack or merge-order line unless the order is a
+   requirement the UI cannot show.
+9. With a repo template: its banner, headings, and checklists kept in
+   order, placeholder comments removed, only verified boxes ticked, and no
+   fact repeated across sections.
+10. Visible text ≤150 words (comments ≤80); cold-reader check if >80.
+11. Real newlines, no literal `\n`; each paragraph on one line, no hard
     wraps.
 
 When reviewing existing text, report only the broken rules, with a
