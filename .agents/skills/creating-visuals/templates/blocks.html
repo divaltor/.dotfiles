@@ -320,6 +320,7 @@
 //   module and node take `cy` (vertical center) instead of `y`: their height is only known after fonts
 //   load, so give blocks joined by a horizontal edge the same `cy` to keep the edge on both centers.
 //   callout: floating mono annotation (`dashed: true` optional)
+// Icons: keys of ICONS below, or a custom `svg` / `img` data URI. Canvas `grid`: 'lines'|'dots'|false.
 // Groups:
 //   auto-sized from `contains: ['nodeOrChildGroupId', ...]` (resolved bottom-up) OR explicit `{ x, y, w, h }`.
 //   `tone`: 'neutral'|'accent'|'stage-next'|'coral'|'sage'|'amber'|'worse'; `style`: 'solid'|'dashed'|'tinted'|'dashed tinted'
@@ -902,12 +903,7 @@ const built = shown.map(d => {
 
 document.fonts.ready.then(() => {
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
-  try {
-    built.forEach(item => item.layout())
-  } catch (e) {
-    document.body.dataset.error = e.message
-    throw e
-  }
+  built.forEach(item => item.layout())
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })
 </script>

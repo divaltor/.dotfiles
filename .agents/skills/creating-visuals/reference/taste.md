@@ -15,11 +15,8 @@ Visual rules for a calm still image. Every rule carries its why so it generalize
 
 ## Color and marks
 
-Base palette drawn from the Paper / Stone / Slate / Graphite / Blue / Orange / Sky / Coral / Amber / Sage / Crimson system.
-
-- **Light theme (default): warm off-white canvas (`#FAF9F5`).** Lighter than Paper 50 without becoming pure white, while keeping ink (`#1F1E1C`, 15.81:1) and accents sharp.
-- **Dark theme (`?theme=dark` or `DATA.theme = 'dark'`): Graphite 900 canvas (`#1F1E1C`).** Uses pastel Blue (`oklch(0.75 0.11 255)`, 7.50:1) and `400`-level semantic accents (`#F0A15A`, `#EC7E65`, `#90AA8D`, `#F17771`) so strokes and text stay readable (>6.4:1) without neon glare. Icon tiles stay white (`#FFFFFF`) so brand marks keep their real colors.
-- **AA-checked accent ramps.** On light `#FAF9F5`, soft Blue (`oklch(0.55 0.14 255)`) clears 4.64:1; the other text-bearing accents use their `600` shades (Orange `#A85A00` 4.83:1, `Crimson 600` 5.01:1, `Sage 600` 4.88:1, `Coral 600` 5.37:1, `Amber 600` 5.12:1). Keep the light Blue at this lightness for readable labels; pastel fills come from tinting it against the canvas.
+- **Two locked canvases:** warm off-white (light) and Graphite 900 (dark). Swap accents, never the canvas. Icon tiles stay white in dark mode so brand marks keep their real colors.
+- **Text-bearing accents clear 4.5:1 on their canvas.** Default light Blue is close to that limit (4.64:1), so never lighten it; make pastel fills by tinting it against the canvas.
 - **One hue, one meaning.** `--accent` (soft Blue) carries the primary claim; `--stage-next` (Orange) marks a second measured stage or series; `--success` (Sage) marks healthy/pass states in flows; `--warning` (Amber) marks caution/retry; `--worse` (Crimson) is strictly for regressions or broken states.
 - **Series must differ for color-blind readers.** Two colored series in one chart use `--accent` (Blue) and `--stage-next` (Orange); every further series uses `--context` gray or a direct label. Never give two series two shades of one hue: Blue and Sky differ by 3 to 5 Oklab ΔE under simulated protanopia, deuteranopia, and tritanopia, while Blue and Orange differ by 22 to 27. Orange and `--worse` Crimson merge for red-green color-blind readers, so never use both in one chart.
   Why: about 1 in 12 men cannot separate red from green, and every reader loses same-hue pairs once Slack scales the PNG down.
@@ -38,26 +35,11 @@ Base palette drawn from the Paper / Stone / Slate / Graphite / Blue / Orange / S
 
 ## Tokens
 
-| Token | Light (warm off-white) | Dark (`Graphite 900`) | Use |
-| --- | --- | --- | --- |
-| `--bg` | `#FAF9F5` (warm off-white) | `#1F1E1C` (`graphite-900`) | Canvas |
-| `--surface` | `#EDEBE6` (`paper-100`) | `#252420` (`paper-900`) | Code lines, module cards, nested groups |
-| `--base-fill` | `#EFEBE2` (`stone-100`) | `#2B2A27` | Baseline (`before`) bars, quiet envelopes |
-| `--line` | `#D9D7D2` (`paper-200`) | `#3B3A38` (`graphite-800`) | Gridlines and hairline dividers |
-| `--line-strong` | `#BFBDB9` (`paper-300`) | `#535250` (`graphite-700`) | Group borders, node frames |
-| `--context` | `#A3A19D` (`paper-400`) | `#6D6C69` (`graphite-600`) | Secondary marks and quiet traces |
-| `--muted` | `#6D6C67` (`paper-600`) | `#A3A19F` (`graphite-400`) | Subtitles, ticks, notes, metric labels |
-| `--ink` | `#1F1E1C` (`graphite-900`) | `#F3F1EC` (`paper-50`) | Titles, primary labels, values |
-| `--accent` | `oklch(0.55 0.14 255)` (soft Blue, ≈ `#3072C1`) | `oklch(0.75 0.11 255)` (pastel Blue, ≈ `#7EB1F3`) | Primary result or main flow |
-| `--stage-next` | `#A85A00` (orange) | `#F0A15A` (orange) | Second measured stage, series, or secondary flow |
-| `--worse` | `#C23B3B` (`crimson-600`) | `#F17771` (`crimson-400`) | Regression, error, or broken state only |
-| `--success` | `#5B7457` (`sage-600`) | `#90AA8D` (`sage-400`) | Healthy/passing path in block diagrams |
-| `--warning` | `#906102` (`amber-600`) | `#E5B46C` (`amber-300`) | Retry/caution path in block diagrams |
-| `--coral` | `#B1432C` (`coral-600`) | `#EC7E65` (`coral-400`) | Warm accent preset or vendor group |
-| `--grid` | `#E6E3DC` | `#292825` | Optional 24px engineering grid in `blocks.html` |
+Values live in the `:root` and `[data-theme='dark']` blocks of each template. When you change one, change it in all 6 templates.
 
-### Theme and accent overrides (`?theme=`, `?accent=`, or `DATA.colors`)
+- `--bg` canvas, `--surface` code lines, cards, and nested groups, `--base-fill` baseline (`before`) bars and quiet envelopes.
+- `--line` gridlines and dividers, `--line-strong` group borders and node frames, `--grid` the optional grid in `blocks.html`.
+- `--ink` titles, primary labels, and values, `--muted` captions, ticks, and notes, `--context` secondary marks and quiet traces.
+- `--accent`, `--stage-next`, `--success`, `--warning`, `--worse`: see "One hue, one meaning". `--coral` is a warm preset or vendor group.
 
-Keep the warm off-white (light) and Graphite 900 (dark) bases locked; swap theme with `?theme=dark` (or `DATA.theme = 'dark'`) and optionally swap accent tokens via `?accent=<alias-or-css>` or `DATA.colors`:
-
-- **Built-in theme-aware aliases:** `blue` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `mono` (achromatic ink), plus legacy `peach`, `green`, `teal`. Any raw CSS color also works directly.
+Accent aliases that follow the theme: `blue` (default), `sky`, `coral`, `sage`, `amber`, `crimson`, `mono`.

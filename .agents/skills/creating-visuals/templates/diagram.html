@@ -78,17 +78,7 @@
 </style>
 </head>
 <body>
-  <!--
-    Blueprint diagram starter (Plotter drafting grammar + Apple/Linear tokens).
-    Before editing:
-      1. Name the single construction relationship in one sentence (split, deferral, removed hop, boundary).
-      2. Keep Before and After aligned on the same x-coordinates with 8px guide clearances.
-      3. Use split dimension lines with open < > arrowheads only for totals or multi-part comparisons,
-         never to repeat a value already written inside one block.
-      4. Route transfer arrows with dashed shafts (4 5) and rounded orthogonal elbows so every
-         arrowhead enters its target vertically or horizontally, never diagonally.
-      5. Run `uv run python scripts/check.py page.html` before `scripts/render.sh`.
-  -->
+  <!-- Read reference/visualization.md and reference/taste.md before editing this SVG. -->
   <h1>Moving 4 imports out of startup cuts median worker memory from 339 MB to 230 MB</h1>
   <p class="sub">Medians across 40 sampled services, one boot each. Handlers that call pandas, pyarrow, or the cloud SDK still load them on first use.</p>
 

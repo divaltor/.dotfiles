@@ -5,7 +5,7 @@ Catches structural and style faults before Chrome renders the PNG:
 - banned SVG gradients, filters, shadows, or 3D/skew transforms
 - stroked SVG text (unless using paint-order: stroke as a background halo)
 - font-variant-ligatures (reset by font: shorthands; use font-feature-settings)
-- all-caps SVG labels or upside-down rotated text
+- all-caps labels, pill-shaped rects, or upside-down rotated text
 - hardcoded local font paths instead of {{FONTS}}
 - missing data-height / data-fonts hooks required by render.sh
 """
@@ -70,6 +70,11 @@ def local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
 
 
+def number(value: str | None) -> float:
+    match = re.match(r"[\d.]+", value or "")
+    return float(match.group()) if match else 0.0
+
+
 def parse_style(style: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for decl in (style or "").split(";"):
@@ -124,13 +129,14 @@ def check_svg(svg_text: str, idx: int) -> tuple[list[str], list[str]]:
             )
             if not is_mono_tag and (
                 styles.get("text-transform") == "uppercase"
-                or (
-                    re.search(r"\b[A-Z]{4,}\b", label)
-                    and label.upper() == label
-                    and not re.fullmatch(r"[A-Z0-9_.\-/ ]+", label)
-                )
+                or (label.upper() == label and len(re.findall(r"[A-Z]{3,}", label)) > 1)
             ):
-                warnings.append(f"SVG #{idx}: text {shown} looks all-caps; prefer sentence case (mono axis/region tags exempt)")
+                errors.append(f"SVG #{idx}: text {shown} is all-caps; use sentence case, or class=\"mono\" for code and axis tags")
+
+        if name == "rect":
+            width, height, radius = (number(node.get(k)) for k in ("width", "height", "rx"))
+            if height >= 12 and width > height and radius >= height / 2:
+                errors.append(f"SVG #{idx}: {width:g}x{height:g} rect with rx={radius:g} is a pill; use plain text or a small radius")
 
         for child in node:
             walk(child, stroke, turn)

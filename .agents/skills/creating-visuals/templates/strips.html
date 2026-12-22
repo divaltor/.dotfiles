@@ -63,7 +63,8 @@
 // axis: the shared position axis. `tick` is the label step.
 // window [from, to]: what the filter asks for, drawn as a shaded band across every panel.
 // panels: one per case, stacked. `tone` colors the panel name ('accent' for the winner, omit for muted).
-// strips: rows of equal blocks of `span` axis units each. Exactly one strip per panel sets `key: true`:
+// strips: rows of equal blocks of `span` axis units each (block size / value size / rows per unit; say in the
+//   caption that spans come from arithmetic). Exactly one strip per panel sets `key: true`:
 //   its blocks overlapping the window decide the read range, and every other strip reads the blocks
 //   overlapping that range. Wrap identifiers in backticks to set them in mono.
 // header: 'top' (default) puts the title and caption above the figure; 'bottom' puts them under it; also ?header=bottom.
@@ -198,12 +199,10 @@ if (!headerTop) page.append(footer)
 
 document.fonts.ready.then(() => {
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
-  try {
-    for (const label of labels) {
-      const box = label.getBBox()
-      if (box.x < LABEL_W - 8 || box.x + box.width > W + 8) throw new Error(`read label "${label.textContent}" runs past the strips`)
-    }
-  } catch (e) { document.body.dataset.error = e.message; throw e }
+  for (const label of labels) {
+    const box = label.getBBox()
+    if (box.x < LABEL_W - 8 || box.x + box.width > W + 8) throw new Error(`read label "${label.textContent}" runs past the strips`)
+  }
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })
 </script>

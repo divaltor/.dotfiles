@@ -196,14 +196,12 @@ if (!headerTop) page.append(footer)
 
 document.fonts.ready.then(() => {
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
-  try {
-    for (const p of panels) for (const label of p.labels) {
-      const box = label.getBBox()
-      if (box.x + box.width > p.limit) throw new Error(`message "${label.textContent}" runs into the bracket gutter`)
-      // A halo only covers glyph outlines, so a lifeline would still show between letters.
-      label.before(svgEl('rect', { x: box.x - 4, y: box.y - 2, width: box.width + 8, height: box.height + 4, fill: 'var(--bg)' }))
-    }
-  } catch (e) { document.body.dataset.error = e.message; throw e }
+  for (const p of panels) for (const label of p.labels) {
+    const box = label.getBBox()
+    if (box.x + box.width > p.limit) throw new Error(`message "${label.textContent}" runs into the bracket gutter`)
+    // A halo only covers glyph outlines, so a lifeline would still show between letters.
+    label.before(svgEl('rect', { x: box.x - 4, y: box.y - 2, width: box.width + 8, height: box.height + 4, fill: 'var(--bg)' }))
+  }
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })
 </script>

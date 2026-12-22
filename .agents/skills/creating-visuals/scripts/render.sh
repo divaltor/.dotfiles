@@ -4,7 +4,7 @@
 # The query picks one example from a page that holds several, e.g. 'page.html?chart=stacked'.
 # Always render the whole page: an element screenshot drops the page padding.
 # The page must set body[data-height] and body[data-fonts] once document.fonts is ready
-# (both templates do). Uses Google Chrome headless; override with CHROME_PATH.
+# (every template does). Uses Google Chrome headless; override with CHROME_PATH.
 set -eu
 
 case "$1" in *\?*) file="${1%%\?*}" query="?${1#*\?}" ;; *) file="$1" query="" ;; esac
@@ -27,7 +27,10 @@ fetch GeistMono.ttf "$gf/geistmono/GeistMono%5Bwght%5D.ttf"
 page="$(dirname "$src")/.render-$$.html"
 profile="$(mktemp -d "${TMPDIR:-/tmp}/creating-visuals-chrome.XXXXXX")"
 trap 'rm -rf "$page" "$profile"' EXIT
-sed "s|{{FONTS}}|$fonts_dir|g" "$src" > "$page"
+# The hook copies any uncaught page error to body[data-error], so templates only need to throw.
+hook="<script>for (const t of ['error', 'unhandledrejection']) addEventListener(t, e => { document.body.dataset.error ??= (e.error ?? e.reason)?.message ?? e.message })</script>"
+grep -q '^<head>$' "$src" || { echo "page needs <head> on its own line" >&2; exit 1; }
+sed -e "s|{{FONTS}}|$fonts_dir|g" -e "s|^<head>\$|<head>$(printf '%s' "$hook" | sed 's/[&|\\]/\\&/g')|" "$src" > "$page"
 mkdir -p "$(dirname "$2")"
 out="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 width="${3:-1080}"

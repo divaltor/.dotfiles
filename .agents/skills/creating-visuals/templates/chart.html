@@ -309,7 +309,7 @@ const DATA = [
   },
   {
     type: 'timeseries',
-    title: 'A 02:00 burst hits 7.2 cores while the cluster stays under 11% used',
+    title: 'A 02:00 burst hits 7.2 cores while cluster CPU peaks at 11% used',
     sub: 'CPU and memory by namespace over 24 hours.',
     panels: [
       {
@@ -317,7 +317,7 @@ const DATA = [
         xTicks: [[0, '20:00'], [4, '02:00'], [8, '08:00'], [12, '14:00']],
         events: [{ at: 4, label: '02:00' }],
         series: [
-          { data: [0.1,0.2,0.1,0.2,0.1,0.2,0.2,0.1,0.8,2.4,0.3,0.2,0.2,0.1,0.5], color: 'var(--context)', width: 1.35, label: 'reports', dx: 6, dy: 14, anchor: 'start' },
+          { data: [0.1,0.2,0.1,0.2,0.1,0.2,0.2,0.1,0.8,2.4,0.3,0.2,0.2,0.1,0.5], color: 'var(--context)', width: 1.35, label: 'reports', dx: 8, dy: 2, anchor: 'start' },
           { data: [3.3,3.4,3.3,3.2,3.4,3.3,3.3,3.2,3.3,3.4,3.4,3.4,3.5,3.4,3.3], color: 'var(--stage-next)', width: 1.65, steadyLabel: 'web 3.3c' },
           { data: [0.1,0.2,0.1,0.2,7.2,2.1,0.4,2.8,0.4,0.2,0.1,0.2,0.1,0.1,0.2], color: 'var(--accent)', width: 1.9, highlight: true, peakLabel: 'batch 7.2c' },
         ],
@@ -327,7 +327,7 @@ const DATA = [
         xTicks: [[0, '20:00'], [4, '02:00'], [8, '08:00'], [12, '14:00']],
         events: [{ at: 4, label: '02:00' }],
         series: [
-          { data: [1.5,1.8,1.4,1.6,1.8,2.1,2.0,3.2,15.0,8.2,2.4,2.1,1.8,1.6,1.9], color: 'var(--context)', width: 1.35, label: 'reports' },
+          { data: [1.5,1.8,1.4,1.6,1.8,2.1,2.0,3.2,15.0,8.2,2.4,2.1,1.8,1.6,1.9], color: 'var(--context)', width: 1.35, label: 'reports', dx: 8, dy: -14, anchor: 'start' },
           { data: [10.6,10.5,10.6,10.6,10.7,10.6,10.5,10.6,10.6,10.7,10.6,10.6,10.6,10.6,10.6], color: 'var(--stage-next)', width: 1.65, steadyLabel: 'web 10.6 GiB' },
           { data: [2.2,2.8,2.4,3.0,42.0,14.5,6.2,19.0,5.4,4.2,3.1,2.5,2.8,2.4,2.6], color: 'var(--accent)', width: 1.9, highlight: true, peakLabel: 'batch 42 GiB' },
         ],
@@ -1638,15 +1638,13 @@ if (!shown.length) throw new Error(`no chart matches ?chart=${only}`)
 const NEEDS_MEASURE = ['curve', 'reduction', 'stacked', 'grouped', 'columns', 'waterfall', 'bars', 'indexed', 'cumulative', 'strip']
 const unlabeled = shown.find(c => NEEDS_MEASURE.includes(c.type) && !c.measure)
 if (unlabeled) {
-  document.body.dataset.error = `${unlabeled.type} chart "${unlabeled.title}" needs a measure, such as 'Image size'`
-  throw new Error(document.body.dataset.error)
+  throw new Error(`${unlabeled.type} chart "${unlabeled.title}" needs a measure, such as 'Image size'`)
 }
 // A comparison can land above or below its baseline, so the reader should never have to infer which way is good.
 const NEEDS_BETTER = ['reduction', 'stacked', 'grouped', 'columns', 'waterfall', 'strip']
 const undirected = shown.find(c => NEEDS_BETTER.includes(c.type) && !['lower', 'higher'].includes(c.better))
 if (undirected) {
-  document.body.dataset.error = `${undirected.type} chart "${undirected.title}" needs better: 'lower' or 'higher'`
-  throw new Error(document.body.dataset.error)
+  throw new Error(`${undirected.type} chart "${undirected.title}" needs better: 'lower' or 'higher'`)
 }
 const theme = (params.get('theme') ?? (shown.length === 1 ? shown[0].theme : null) ?? 'light').toLowerCase()
 if (theme === 'dark') document.documentElement.dataset.theme = 'dark'

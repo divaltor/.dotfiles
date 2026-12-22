@@ -237,7 +237,7 @@ function layout() {
 
 document.fonts.ready.then(() => {
   document.body.dataset.fonts = document.fonts.check('16px "Geist"') && document.fonts.check('16px "Geist Mono"')
-  try { layout() } catch (e) { document.body.dataset.error = e.message; throw e }
+  layout()
   document.body.dataset.height = Math.ceil(document.body.getBoundingClientRect().height)
 })
 </script>
