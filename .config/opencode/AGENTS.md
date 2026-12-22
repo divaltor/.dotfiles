@@ -9,6 +9,7 @@
 
 - Treat user reports and proposed diagnoses as claims to verify; separate observations from inferences and state material uncertainty.
 - When asked to match earlier work, read `git log` for its commits and reuse how it was produced.
+- To prove nothing references a path, table, or symbol, search local clones under `~/dev` with `rg --no-ignore` (nested team DAG repos are gitignored by their parent). `gh search code --owner Financial-Times` has returned nothing for symbols that exist, so an empty result there proves nothing.
 - Make top-level code read like a use case. Push parsing, process plumbing, and protocol details into the lowest module that owns them. Reject invalid cases first and keep the happy path flat.
 - Treat layers, interfaces, abstractions, and new files as costs. Add one only for an invariant, multiple implementations, existing duplication, or a boundary that hides complexity from its callers. Prefer deletion and the smallest root-cause fix in the lowest shared owner.
 - Before adding code, trace the existing flow and its callers. Reuse an established local pattern, the standard library, or an installed dependency before writing custom code.
@@ -19,7 +20,7 @@
 # Verification
 
 - Separate scratch validation from kept tests: probe freely with temporary scripts or tests, delete them, and report what they showed. Keep a test only when requested or when it protects caller-visible behavior against a plausible regression, not internal calls, logs, or impossible inputs.
-- For non-trivial logic, run the smallest focused test or runnable check that proves the changed behavior.
+- Run the narrowest check that proves the change, once, and any wider check the repo requires once at the end. Don't rerun passing checks or benchmark unless asked. For migrations and hard-to-reproduce bugs, check as much as needed.
 - Report failed, skipped, or blocked checks honestly. Follow CI, builds, and background jobs the outcome depends on to completion.
 - Amp's GitHub app cannot be installed on the Financial-Times GitHub org. For Financial-Times repositories, never create Amp GitHub subscriptions or suggest installing its integration; check CI and reviews with `gh pr checks` and `gh pr view` instead.
 
@@ -30,6 +31,7 @@
 - For code changes, show annotated diff excerpts only for hunks carrying a judgment call, such as a tradeoff, behavior change, or edge case.
 - End with the result. Do not ask a closing question or offer routine next steps unless a concrete user decision is required to proceed.
 - Do not give human time estimates for completing tasks.
+- Keep README changes to user-facing setup and usage. Put lint-policy explanations, dependency-upgrade history, compatibility notes, and implementation rationale in the task response unless explicitly asked to document them.
 
 # Writing
 
