@@ -172,8 +172,8 @@
 # The x86-64-v3 builds need AVX2, which Opera gets from its host CPU type.
 - name: Download Blood tools
   ansible.builtin.get_url:
-    url: "https://blood-lang.org/releases/{{ item.name }}/v{{ item.version }}/{{ item.name }}-{{ item.version }}-linux-x86_64.tar.gz"
-    dest: "/var/cache/{{ item.name }}-{{ item.version }}-linux-x86_64.tar.gz"
+    url: "https://anoma.ly/release/{{ item.name }}/files/{{ item.sha256 }}/{{ item.name }}-{{ item.version }}-linux-x64.tar.gz"
+    dest: "/var/cache/{{ item.name }}-{{ item.version }}-linux-x64.tar.gz"
     checksum: "sha256:{{ item.sha256 }}"
     owner: root
     group: root
@@ -186,7 +186,7 @@
 
 - name: Install Blood tools
   ansible.builtin.unarchive:
-    src: "/var/cache/{{ item.item.name }}-{{ item.item.version }}-linux-x86_64.tar.gz"
+    src: "/var/cache/{{ item.item.name }}-{{ item.item.version }}-linux-x64.tar.gz"
     dest: /usr/local/bin
     remote_src: true
     include: ["{{ item.item.name }}"]
