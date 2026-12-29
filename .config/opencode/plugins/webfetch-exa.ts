@@ -22,6 +22,13 @@ type Arguments = {
   maxCharacters?: number
 }
 
+// Mirrors Core's "Allow always" patterns; the plugin SDK does not export Permission.site.
+function site(url: string) {
+  const origin = /^https?:\/\/[^/\\?#@\s*]+(?=[/\\?#]|$)/i.exec(url)?.[0]
+  if (origin) return [origin, `${origin}/*`]
+  return /[*?]/.test(url) ? [] : [url]
+}
+
 function parsePayload(payload: string): string | undefined {
   const trimmed = payload.trim()
   if (!trimmed.startsWith("{")) return
@@ -59,7 +66,7 @@ export default Plugin.define({
     await ctx.tool.transform((tools) => {
       tools.add({
         name: "webfetch",
-        options: { codemode: false, permission: "webfetch" },
+        options: { codemode: { pinned: true, idempotent: true }, permission: "webfetch" },
         description:
           "Read a webpage as clean markdown. Use after websearch when search highlights are insufficient or when full content is needed.",
         input: {
@@ -88,13 +95,25 @@ export default Plugin.define({
           required: ["url", "output"],
           additionalProperties: false,
         },
-        execute: async (raw) => {
+        execute: async (raw, context) => {
           const input = raw as Arguments
           if (typeof input.url !== "string" || input.url.length === 0) {
             throw new Error("A URL is required")
           }
 
+          await ctx.permission.assert({
+            sessionID: context.sessionID,
+            agent: context.agent,
+            action: "webfetch",
+            resources: [input.url],
+            save: site(input.url),
+            metadata: input,
+          })
+
           const controller = new AbortController()
+          const abort = () => controller.abort(context.signal.reason)
+          if (context.signal.aborted) abort()
+          else context.signal.addEventListener("abort", abort, { once: true })
           const timeout = setTimeout(
             () => controller.abort(new Error("Exa MCP web fetch timed out")),
             REQUEST_TIMEOUT_MS,
@@ -136,6 +155,7 @@ export default Plugin.define({
             }
           } finally {
             clearTimeout(timeout)
+            context.signal.removeEventListener("abort", abort)
           }
         },
       })
