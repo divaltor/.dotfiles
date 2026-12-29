@@ -1,0 +1,6 @@
+---
+# LXC diskstats and ZFS collectors expose host-wide values inside containers;
+# pve_exporter supplies per-LXC aggregate disk and network I/O instead.
+node_exporter_disabled_collectors:
+  - diskstats
+  - zfs

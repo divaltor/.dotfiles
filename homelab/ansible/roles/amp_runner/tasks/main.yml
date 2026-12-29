@@ -32,11 +32,6 @@
     mode: "0600"
   no_log: true
 
-- name: Remove legacy separate commit-signing key
-  ansible.builtin.file:
-    path: /home/amp/.ssh/commit_signing_key
-    state: absent
-
 - name: Configure Git to sign commits with SSH
   community.general.git_config:
     name: "{{ item.name }}"
@@ -139,9 +134,7 @@
       - qemu-guest-agent
       - ripgrep
       - sudo
-      - tmux
       - unzip
-      - vim
       - zstd
     state: latest
     update_cache: true
@@ -217,6 +210,17 @@
     - not (ansible_check_mode and item is changed)
   tags: [blood_tools]
 
+- name: Install Amp CLI
+  community.general.npm:
+    name: "@ampcode/cli"
+    global: true
+    state: present
+  become: true
+  become_user: amp
+  environment:
+    NPM_CONFIG_PREFIX: /home/amp/.local
+  notify: Restart Amp runner
+
 - name: Install current JavaScript agent tools
   community.general.npm:
     name: "{{ item }}"
@@ -227,13 +231,11 @@
   environment:
     NPM_CONFIG_PREFIX: /home/amp/.local
   loop:
-    - "@ampcode/cli"
     - "@opencode/cli"
     - agent-browser
     - bun
     - pnpm
     - yarn
-  notify: Restart Amp runner
 
 - name: Install current uv for Amp user
   community.general.pipx:

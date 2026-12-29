@@ -16,11 +16,6 @@
     group: root
     mode: "0644"
 
-- name: Remove the hand-installed Cloudflare apt source
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/cloudflared.list
-    state: absent
-
 - name: Configure the Cloudflare apt repository
   ansible.builtin.deb822_repository:
     name: cloudflared

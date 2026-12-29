@@ -7,16 +7,9 @@
 # and the SSD downloads dataset (/media/ssd).
 # ============================================================
 
-- import_playbook: lxc_bootstrap.yml
-  vars:
-    lxc_bootstrap_targets:
-      - kino
-
 - name: Configure Plex LXC
   hosts: kino
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
 
   roles:
     - ssh
@@ -25,8 +18,6 @@
       tags: [auto_updates]
     - role: node_exporter
       tags: [node_exporter]
-      vars:
-        node_exporter_disabled_collectors: [diskstats, zfs]
     - tailscale
     - plex
     - role: caddy_proxy

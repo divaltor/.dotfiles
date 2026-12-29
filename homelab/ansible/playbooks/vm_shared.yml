@@ -6,8 +6,6 @@
 - name: Configure shared NixOS VM
   hosts: shared
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
   pre_tasks:
     - name: Verify the shared VM is running NixOS
       ansible.builtin.assert:

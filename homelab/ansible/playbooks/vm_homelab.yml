@@ -6,8 +6,6 @@
 - name: Configure homelab VM
   hosts: homelab
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
 
   roles:
     - ssh

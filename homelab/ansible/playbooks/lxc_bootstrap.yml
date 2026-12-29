@@ -10,8 +10,6 @@
   hosts: proxmox_host
   gather_facts: false
   become: false
-  vars_files:
-    - ../group_vars/all.yml
 
   tasks:
     - name: Ensure SSH public key is provided

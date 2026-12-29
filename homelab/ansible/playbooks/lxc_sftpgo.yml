@@ -3,16 +3,9 @@
 # LXC: sftpgo (105) — ZFS-backed SFTP, WebDAV, and WebClient
 # ============================================================
 
-- import_playbook: lxc_bootstrap.yml
-  vars:
-    lxc_bootstrap_targets:
-      - sftpgo
-
 - name: Configure SFTPGo LXC
   hosts: sftpgo
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
 
   roles:
     - ssh
@@ -21,8 +14,6 @@
       tags: [auto_updates]
     - role: node_exporter
       tags: [node_exporter]
-      vars:
-        node_exporter_disabled_collectors: [diskstats, zfs]
     - tailscale
     - sftpgo
     - role: caddy_proxy

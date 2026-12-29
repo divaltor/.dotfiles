@@ -115,22 +115,6 @@
     - path: /var/lib/tempo
       owner: tempo
 
-- name: Resolve the Docker host through mDNS
-  ansible.builtin.command:
-    argv:
-      - getent
-      - hosts
-      - homelab.local
-  register: monitoring_homelab_address
-  changed_when: false
-  check_mode: false
-
-- name: Make the Docker host resolvable to static Go services
-  ansible.builtin.lineinfile:
-    path: /etc/hosts
-    regexp: "^\\S+\\s+homelab\\.local(?:\\s|$)"
-    line: "{{ monitoring_homelab_address.stdout.split() | first }} homelab.local homelab"
-
 - name: Configure Loki
   ansible.builtin.template:
     src: loki.yml.j2
@@ -538,63 +522,6 @@
       path: /ready
   loop_control:
     label: "{{ item.name }}"
-  when: not ansible_check_mode
-
-- name: Read provisioned Grafana dashboards
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ monitoring_grafana_port }}/api/search?type=dash-db"
-    url_username: admin
-    url_password: "{{ monitoring_grafana_admin_password }}"
-    force_basic_auth: true
-    return_content: true
-    status_code: 200
-  register: monitoring_grafana_dashboards
-  no_log: true
-  when: not ansible_check_mode
-
-- name: Delete stale dashboards from the managed Grafana folder
-  ansible.builtin.uri:
-    url: >-
-      http://127.0.0.1:{{ monitoring_grafana_port }}/api/dashboards/uid/{{ item.uid | urlencode }}
-    method: DELETE
-    url_username: admin
-    url_password: "{{ monitoring_grafana_admin_password }}"
-    force_basic_auth: true
-    status_code: 200
-  loop: "{{ monitoring_grafana_dashboards.json }}"
-  loop_control:
-    label: "{{ item.title }}"
-  when:
-    - not ansible_check_mode
-    - item.folderTitle | default('') == 'Homelab'
-    - item.title not in monitoring_grafana_managed_dashboards | map(attribute='name') | list
-  no_log: true
-
-- name: Wait for the exact Grafana dashboard set
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ monitoring_grafana_port }}/api/search?type=dash-db"
-    url_username: admin
-    url_password: "{{ monitoring_grafana_admin_password }}"
-    force_basic_auth: true
-    return_content: true
-    status_code: 200
-  register: monitoring_grafana_reconciled_dashboards
-  until: >-
-    (monitoring_grafana_reconciled_dashboards.json | map(attribute='title') | sort | list) ==
-    (monitoring_grafana_managed_dashboards | map(attribute='name') | sort | list)
-  retries: 15
-  delay: 2
-  no_log: true
-  when: not ansible_check_mode
-
-- name: Verify all Grafana dashboards are provisioned
-  ansible.builtin.assert:
-    that:
-      - monitoring_grafana_reconciled_dashboards.json | length == monitoring_grafana_managed_dashboards | length
-      - >-
-        (monitoring_grafana_reconciled_dashboards.json | map(attribute='title') | sort | list) ==
-        (monitoring_grafana_managed_dashboards | map(attribute='name') | sort | list)
-    fail_msg: "Grafana does not contain exactly the provisioned homelab dashboards"
   when: not ansible_check_mode
 
 - name: Verify Proxmox metrics collection

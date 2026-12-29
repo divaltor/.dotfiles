@@ -3,16 +3,9 @@
 # LXC: monitoring (106) — Prometheus, Grafana, and exporters
 # ============================================================
 
-- import_playbook: lxc_bootstrap.yml
-  vars:
-    lxc_bootstrap_targets:
-      - monitoring
-
 - name: Configure monitoring LXC
   hosts: monitoring
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
 
   roles:
     - ssh
@@ -24,9 +17,7 @@
         auto_updates_package_blacklist: [alloy, loki, tempo]
     - role: node_exporter
       tags: [node_exporter]
-      vars:
-        # LXC diskstats are host-wide and would duplicate the real host target.
-        node_exporter_disabled_collectors: [diskstats, zfs]
+    - tailscale
     - monitoring
     - role: caddy_proxy
       vars:

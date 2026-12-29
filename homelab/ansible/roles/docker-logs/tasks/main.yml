@@ -65,14 +65,6 @@
     mode: "0644"
   notify: Restart docker-logs
 
-- name: Remove obsolete OpenTelemetry collector files
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/docker-logs/config.yaml
-    - /etc/docker-logs/secrets.env
-
 - name: Validate the docker-logs Alloy configuration
   ansible.builtin.command:
     argv:

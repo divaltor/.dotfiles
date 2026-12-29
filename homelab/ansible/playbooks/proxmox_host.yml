@@ -12,8 +12,6 @@
   hosts: proxmox_host
   gather_facts: true
   become: false
-  vars_files:
-    - ../group_vars/all.yml
 
   roles:
     - ssh
@@ -31,14 +29,12 @@
         auto_updates_restart_services: false
         auto_updates_reboot: false
     - role: proxmox_storage
-      tags: [proxmox_bootstrap]
+      tags: [proxmox_bootstrap, zfs]
     - role: proxmox_pci_mapping
       tags: [proxmox_bootstrap]
     - role: tailscale
       vars:
         tailscale_hostname: proxmox
-    - role: zfs
-      tags: [zfs]
     - role: node_exporter
       tags: [node_exporter]
       vars:

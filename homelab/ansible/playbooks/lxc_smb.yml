@@ -6,16 +6,9 @@
 # HDD storage and disposable SSD downloads from the Proxmox host via bind mounts.
 # ============================================================
 
-- import_playbook: lxc_bootstrap.yml
-  vars:
-    lxc_bootstrap_targets:
-      - smb
-
 - name: Configure Samba LXC
   hosts: smb
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
 
   roles:
     - ssh
@@ -24,8 +17,6 @@
       tags: [auto_updates]
     - role: node_exporter
       tags: [node_exporter]
-      vars:
-        node_exporter_disabled_collectors: [diskstats, zfs]
     - tailscale
     - role: samba
     - role: avahi

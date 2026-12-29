@@ -70,6 +70,13 @@ mise run ansible:ping
 mise run ansible:apply
 ```
 
+For a brand-new LXC that Avahi and direct SSH cannot reach yet, run the
+bootstrap step first to seed the root SSH key through the Proxmox host:
+
+```sh
+mise run playbook -- playbooks/lxc_bootstrap.yml
+```
+
 Review the plan before apply. Without the original state, OpenTofu can try to
 recreate existing VMIDs. If `vmdata` was lost, create the replacement storage
 first, then restore each archive with `qmrestore` or `pct restore` to
@@ -93,33 +100,22 @@ Grafana repositories. Guests restart outdated services and reboot themselves
 when a package requires it. The Proxmox host installs only Debian security and
 Tailscale updates and never reboots on its own; upgrade it manually with
 `apt full-upgrade` and reboot when Grafana shows `RebootRequired`.
-`alloy`, `loki` and `tempo` stay at the versions pinned in `group_vars/all.yml`.
+`alloy`, `loki` and `tempo` stay at the versions pinned in `inventory/group_vars/all.yml`.
 The `shared` NixOS VM is not covered.
 
-Hosts use mDNS: `proxmox.local`, `homelab.local`, `opera.local`, `div.local`, `smb.local`,
-`sftpgo.local`, `kino.local`, `qbittorrent.local`, and `monitoring.local`.
-Tasks load secrets from 1Password. Always verify a changed SSH host key at the
-host console.
+Hosts use mDNS on the LAN (`proxmox.local`, `homelab.local`, `opera.local`,
+`div.local`, `smb.local`, `sftpgo.local`, `kino.local`, `qbittorrent.local`,
+and `monitoring.local`) and also join Tailscale. Tasks load secrets from
+1Password. Always verify a changed SSH host key at the host console.
 
-When remote, connect Tailscale and use these tasks (also works behind a VPN
-that interferes with DNS or routing):
-
-```sh
-mise run ansible:ping:tailscale
-mise run ansible:check:tailscale
-mise run ansible:apply:tailscale
-mise run playbook:tailscale -- playbooks/vm_opera.yml --tags amp_runner
-mise run ansible:tailscale -- opera -m ping
-```
-
-The `inventory/tailscale.yml` extra-vars file uses built-in Ansible lookups to
-discover peer addresses and the local SSH host-key file through the Tailscale
-CLI, and connects using `tailscale nc`.
-It preserves host-key verification and requires no machine-specific paths.
-Inventory aliases map `proxmox_host` to the tailnet's `proxmos` and `shared`
-to `div`; other inventory names match their Tailscale peer names directly.
-Hosts not registered in Tailscale cannot be reached by these tasks; use
-`--limit opera` (or another host) to scope site operations when needed.
+The standard `mise run ansible*` and `mise run playbook` tasks automatically
+discover online peers via `tailscale status --json` and connect through
+`tailscale nc` (so they work on the LAN, remotely, and behind a VPN), falling
+back to `.local` mDNS when Tailscale is disconnected or a peer is offline.
+Pass `-e <host>_ansible_host=<ip>` to connect directly during initial
+bootstrap. Inventory maps `proxmox_host` to Tailscale host `proxmox` and
+`shared` to `div`; all other inventory names match their Tailscale hostnames
+directly.
 
 ## Opera Amp runner
 
@@ -133,7 +129,7 @@ OpenCode state. The account has passwordless `sudo` access and user lingering
 enabled so runner setup can install packages and manage services like an Orb.
 It installs the standard Orb toolset, current Node.js LTS, Amp, OpenCode V2,
 Bun, pnpm, Yarn, uv, and agent-browser releases, plus the Blood tools `bgrep`,
-`bfd`, and `bawk` pinned by version and SHA-256 in `group_vars/all.yml`.
+`bfd`, and `bawk` pinned by version and SHA-256 in `inventory/group_vars/all.yml`.
 `/usr/local/bin/{rg,fd,awk}` link to them and come first on PATH, so shells,
 scripts, and agent tools get the Blood builds while `/usr/bin/{rg,awk}` stay
 Debian's originals for incompatible cases.
