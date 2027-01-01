@@ -81,6 +81,7 @@ if [ "$is_readonly" = false ]; then
   mkdir -p "$HOME/.agents/skills"
   for skill in "$PWD/.agents/skills"/*/; do
     [ -d "$skill" ] || continue
+    [ -L "${skill%/}" ] && continue
     target="$HOME/.agents/skills/$(basename "$skill")"
     source="${skill%/}"
     if [ -L "$target" ] && [ "$(readlink "$target")" = "$source" ]; then
@@ -88,6 +89,16 @@ if [ "$is_readonly" = false ]; then
     fi
     rm -rf "$target"
     ln -s "$source" "$target"
+  done
+
+  # Claude Code needs links; the other CLI clients read ~/.agents/skills.
+  mkdir -p "$HOME/.claude/skills"
+  for skill in "$HOME/.agents/skills"/*/; do
+    [ -f "$skill/SKILL.md" ] || continue
+    target="$HOME/.claude/skills/$(basename "$skill")"
+    if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+      ln -s "${skill%/}" "$target"
+    fi
   done
 fi
 

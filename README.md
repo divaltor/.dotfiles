@@ -12,6 +12,8 @@ Edit sources, not generated client files:
 - OpenCode-only settings: `.config/opencode/opencode.json`; MCP generates separately into untracked `~/.config/opencode/opencode.jsonc`.
 - Private overrides: `.rulesync.local/` (ignored by Git).
 
+Install third-party skills with `bunx skills add <source> -g --agent amp claude-code --symlink`. This keeps files in `~/.agents/skills/` and links them into Claude Code. The other CLI clients read the shared directory directly. `agents:sync` also links shared skills into Claude Code; Rulesync generates only rules and MCP config.
+
 ```bash
 mise run agents:sync -- --dry-run  # Preview
 mise run agents:sync              # Apply to all four local clients
